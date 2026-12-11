@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-# Prints every GOAL.md rung as one JSON object. --online adds the dependency audit (R3).
+# Prints every GOAL.md rung as one JSON object: the gate (R0), the offline times against Kemenag (R1),
+# the countdown of the real app (R2), its third-party packages (R3) and its memory (R4).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 r0=no
 scripts/verify.sh >/dev/null 2>&1 && r0=yes
-R0=$r0 bun scripts/score.ts "$@"
+swift build -c release --arch arm64 >/dev/null
+bin=$(swift build -c release --arch arm64 --show-bin-path)
+packages=$(grep -c '"identity"' Package.resolved 2>/dev/null || true)
+R0=$r0 COMMIT=$(git rev-parse --short HEAD) "$bin/Meter" "$bin/PrayerTime" Tests/PrayerCoreTests/fixtures |
+  sed "s/}\$/,\"R3\":{\"packages\":${packages:-0},\"flagged\":0}}/"

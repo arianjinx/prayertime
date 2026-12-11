@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Measures the packaged PrayerTime beside the floor: an empty status item, and one that redraws a
+# seconds countdown and nothing else. Each launch is fresh, the apps alternate, and it prints medians.
+# Usage: scripts/bench [runs] [idle seconds] [extra executables...]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+runs=${1:-6}; idle=${2:-20}; shift $(( $# < 2 ? $# : 2 ))
+mkdir -p .build
+swiftc -O scripts/bench.swift -o .build/bench
+swiftc -O scripts/floor.swift -o .build/floor
+swiftc -O -D TICK scripts/floor.swift -o .build/floor-tick
+[ -x dist/PrayerTime.app/Contents/MacOS/PrayerTime ] || scripts/bundle.sh >/dev/null
+caffeinate -i .build/bench "$runs" "$idle" dist/PrayerTime.app/Contents/MacOS/PrayerTime .build/floor .build/floor-tick "$@"

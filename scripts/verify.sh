@@ -3,11 +3,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 trap 'echo "verify: RED. The failing check is printed above. Fix the code, never the check." >&2' ERR
 
-bun install --frozen-lockfile --offline --silent || {
-  echo "verify: the offline install failed; run .agents/setup once online" >&2
-  exit 1
-}
-
 # Agent files: CLAUDE.md only points at AGENTS.md, and each harness runs .agents/setup.
 [ -f CLAUDE.md ] && [ ! -L CLAUDE.md ] && [ "$(cat CLAUDE.md)" = "@AGENTS.md" ] || {
   echo "verify: CLAUDE.md must be a regular file holding only the line @AGENTS.md" >&2
@@ -18,29 +13,22 @@ grep -q '.agents/setup' .claude/settings.json && grep -q 'bash .agents/setup' .c
   exit 1
 }
 
-# Installs: exact versions, a 3-day cooldown and a declared trustedDependencies (build/deps.md in arianjinx-mode).
-bun -e '
-const pkg = await Bun.file("package.json").json()
-const toml = await Bun.file("bunfig.toml").text()
-const age = Number(toml.match(/^minimumReleaseAge\s*=\s*(\d+)/m)?.[1] ?? 0)
-const loose = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).filter(([, v]) => !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(v))
-const fails = [
-  ...loose.map(([name, v]) => `package.json pins ${name} to ${v}, not an exact version`),
-  ...(/^exact\s*=\s*true/m.test(toml) ? [] : ["bunfig.toml does not set exact = true"]),
-  ...(age >= 259200 ? [] : [`bunfig.toml waits ${age} seconds for a new release, less than 3 days`]),
-  ...(Array.isArray(pkg.trustedDependencies) ? [] : ["package.json declares no trustedDependencies"]),
-]
-for (const f of fails) console.error(`verify: ${f} (build/deps.md in arianjinx-mode)`)
-process.exit(fails.length ? 1 : 0)'
-
-bunx tsc --noEmit
-bun test
-# The Swift host builds only on a Mac. VERIFY_SKIP_APP=1 runs the rest in an orb or on Linux.
+# The app builds only on a Mac. VERIFY_SKIP_APP=1 runs the rest in an orb or on Linux.
 if [ "${VERIFY_SKIP_APP:-}" = 1 ]; then
-  echo "verify: app not built (needs Mac)" >&2
+  echo "verify: app not built or tested (needs Mac)" >&2
 else
-  swiftc -typecheck host/*.swift
+  log=$(mktemp)
+  if ! swift test >"$log" 2>&1 || ! grep -q "Test run with .* passed" "$log"; then
+    grep -E "✘|error:" "$log" | head -40 >&2
+    rm -f "$log"
+    echo "verify: swift test failed" >&2
+    false
+  fi
+  grep "Test run with" "$log"
+  rm -f "$log"
+  swift build -c release --arch arm64 >/dev/null
 fi
+
 
 # Privacy: no tracked file names this computer or its home folder.
 privacy=(-e "$HOME/")

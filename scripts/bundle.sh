@@ -6,14 +6,17 @@ cd "$(dirname "$0")/.."
 
 name="PrayerTime"
 app="dist/$name.app"
-version=$(bun -e 'console.log((await Bun.file("package.json").json()).version ?? "0.1.0")')
+version="0.2.0"
+
+swift build -c release --arch arm64 --product "$name" >/dev/null
+bin=$(swift build -c release --arch arm64 --show-bin-path)/$name
 
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp assets/Assets.car "$app/Contents/Resources/Assets.car"
-cp assets/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
-swiftc -O host/*.swift -o "$app/Contents/MacOS/status-item"
-bun build --compile --minify src/main.ts --outfile "$app/Contents/MacOS/prayer-core" >/dev/null
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/sounds"
+cp assets/Assets.car assets/AppIcon.icns "$app/Contents/Resources/"
+cp assets/sounds/*.m4a "$app/Contents/Resources/sounds/"
+cp "$bin" "$app/Contents/MacOS/$name"
+strip -x "$app/Contents/MacOS/$name"
 
 cat >"$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -25,25 +28,30 @@ cat >"$app/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>me.arianpradana.prayertime</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIconName</key><string>AppIcon</string>
-  <key>CFBundleExecutable</key><string>status-item</string>
+  <key>CFBundleExecutable</key><string>$name</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>fr</string><string>ar</string></array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+  <key>NSLocationUsageDescription</key><string>PrayerTime uses your location to work out the prayer times where you are.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>PrayerTime uses your location to work out the prayer times where you are.</string>
+  <key>NSAppleEventsUsageDescription</key><string>PrayerTime pauses Music or Spotify while the adhan plays, and starts it again after.</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Arian Pradana · arianpradana.me</string>
 </dict>
 </plist>
 PLIST
 
-# Ad-hoc signature, inner binary first. Enough for this Mac; another Mac needs a Developer ID and notarization.
-codesign --force --sign - "$app/Contents/MacOS/prayer-core"
+# Ad-hoc signature. Enough for this Mac; another Mac needs a Developer ID and notarization.
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 echo "built $app"
 
 if [ "${1:-}" = "--install" ]; then
+  pkill -x "$name" 2>/dev/null || true
   pkill -x status-item 2>/dev/null || true
   rm -rf "/Applications/$name.app"
   ditto "$app" "/Applications/$name.app"

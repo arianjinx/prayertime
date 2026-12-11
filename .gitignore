@@ -1,6 +1,5 @@
-node_modules/
-bin/
 dist/
+.build/
 .env
 .env.*
 !.env.example
