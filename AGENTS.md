@@ -17,17 +17,14 @@ A macOS menubar timer for the next prayer. TypeScript on Bun with Effect does al
 - Test: `bun test`
 - Gate, all of the above plus the leak checks: `scripts/verify.sh`
 
-## Hill climb
+## Goal
 
-GOAL.md is this repo's goal, a ladder of rungs measured against Kemenag RI's published schedule. `scripts/score` prints every rung's number and its first failing case.
+GOAL.md is this repo's goal, a ladder of rungs measured against Kemenag RI's published schedule. `scripts/score` prints every rung's number and its first failing case. To climb it:
 
-- Follow `LOOP.md` toward `GOAL.md`. `scripts/score` is the only measure of progress, and `FRONTIER.jsonl` is the record. Never edit `scripts/score` or `scripts/score.ts` to raise a number.
-- Own one folder and one worktree. Never edit a folder another agent owns.
-- End every slice with `git pull --rebase && scripts/verify.sh && git push` to main. `.githooks/pre-push` runs `scripts/verify.sh` on the commit it pushes; `bun install` turns the hook on.
-- Keep slices small. End every session with nothing unpushed.
-- The commit message is the record: `type(scope): summary`, then why, with the commands and the numbers.
-- Never silence a check or weaken a test. Fix the code, not the check.
-- A speed or memory claim needs the interleaved method in FRONTIER.md.
+> /poteto-mode Hillclimb. The metric is the lowest rung in GOAL.md below its frontier, as `scripts/score` prints it, and the gate is `scripts/verify.sh`. Stop when every rung reaches its frontier.
+
+- End every slice with `git pull --rebase && scripts/verify.sh && git push` to main. `.githooks/pre-push` runs `scripts/verify.sh` on the commit it pushes.
+- Never edit `scripts/score` or `scripts/score.ts` to raise a number. Never silence a check or weaken a test.
 - The stack rules this repo keeps are `build/stack.md` in arianjinx-mode.
 
 ## Rules

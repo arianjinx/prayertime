@@ -3,4 +3,3 @@ bun.lock -diff
 *.icns binary
 *.car binary
 test/fixtures/** -text
-FRONTIER.jsonl merge=union
