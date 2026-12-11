@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+trap 'echo "verify: RED. The failing check is printed above. Fix the code, never the check." >&2' ERR
 
 bun install --frozen-lockfile --silent
 
@@ -21,7 +22,12 @@ process.exit(fails.length ? 1 : 0)'
 
 bunx tsc --noEmit
 bun test
-swiftc -typecheck host/*.swift
+# The Swift host builds only on a Mac. VERIFY_SKIP_APP=1 runs the rest in an orb or on Linux.
+if [ "${VERIFY_SKIP_APP:-}" = 1 ]; then
+  echo "verify: app not built (needs Mac)" >&2
+else
+  swiftc -typecheck host/*.swift
+fi
 
 # Privacy: no tracked file names this computer or its home folder.
 privacy=(-e "$HOME/")
