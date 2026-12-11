@@ -5,8 +5,9 @@ struct Row: Decodable { let name: String; let time: String; let next: Bool }
 struct Header: Decodable { let day: String; let month: String; let year: String }
 struct Frame: Decodable { let title: String; let header: Header; let rows: [Row]; let footer: String }
 
+@MainActor
 final class Host: NSObject, NSMenuDelegate {
-  let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+  let item = Signature.shared.statusItem(length: NSStatusItem.variableLength)
   let menu = NSMenu()
   var frame: Frame?
 
@@ -48,8 +49,7 @@ final class Host: NSObject, NSMenuDelegate {
     }
     menu.addItem(.separator())
     menu.addItem(withTitle: f.footer, action: nil, keyEquivalent: "")
-    // AppKit asks for the menu on the main thread.
-    MainActor.assumeIsolated { Signature.shared.menuFooter().forEach(menu.addItem) }
+    Signature.shared.menuFooter().forEach(menu.addItem)
   }
 }
 
@@ -72,7 +72,7 @@ func startCore() -> Process? {
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
-let host = Host()
+let host = MainActor.assumeIsolated { Host() }
 let core = startCore()
 NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in
   core?.terminate()
@@ -83,7 +83,7 @@ Thread.detachNewThread {
   let decoder = JSONDecoder()
   while let line = readLine() {
     guard let f = try? decoder.decode(Frame.self, from: Data(line.utf8)) else { continue }
-    DispatchQueue.main.async { host.show(f) }
+    DispatchQueue.main.async { MainActor.assumeIsolated { host.show(f) } }
   }
   DispatchQueue.main.async { app.terminate(nil) }
 }
