@@ -34,7 +34,10 @@ final class Controller: NSObject, NSMenuDelegate {
     item.menu = menu
     for i in [settingsItem, silentItem, stopItem] { i.target = self }
     schedules.onFetched = { [unowned self] in reload() }
-    sounds.onChange = { [unowned self] in menu.update() }
+    sounds.onChange = { [unowned self] in
+      menu.update()
+      settingsWindow?.soundsChanged()
+    }
     locator.onPlace = { [unowned self] p in
       settings.place = p
       save()
@@ -125,18 +128,18 @@ final class Controller: NSObject, NSMenuDelegate {
     case .adhan:
       if !settings.alerts.silent { sounds.playAdhan(for: alert.prayer, settings.alerts) }
     case .notice:
-      notify(strings.timeFor(name, at: clock(alert.fireAt, in: place.timeZone)), sound: !settings.alerts.silent && !settings.alerts.adhan.contains(alert.prayer))
+      notify(name, strings.timeFor(clock(alert.fireAt, in: place.timeZone)), sound: !settings.alerts.silent && !settings.alerts.adhan.contains(alert.prayer))
     case .reminder:
       let minutes = alert.prayer == .fajr ? settings.alerts.reminderBeforeFajr : settings.alerts.reminderBeforeSunrise
-      notify(strings.reminder(name, minutes: minutes), sound: !settings.alerts.silent)
+      notify(name, strings.reminder(minutes: minutes), sound: !settings.alerts.silent)
     }
   }
 
-  private func notify(_ body: String, sound: Bool) {
-    if trace { FileHandle.standardError.write(Data("notify \(body)\n".utf8)) }
+  private func notify(_ title: String, _ body: String, sound: Bool) {
+    if trace { FileHandle.standardError.write(Data("notify \(title): \(body)\n".utf8)) }
     guard Signature.isPackaged else { return }
     let content = UNMutableNotificationContent()
-    content.title = "PrayerTime"
+    content.title = title
     content.body = body
     if sound { content.sound = .default }
     UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
@@ -150,21 +153,12 @@ final class Controller: NSObject, NSMenuDelegate {
     let today = LocalDay(now, in: zone)
     guard let schedule = days.first(where: { $0.day == today }) else { return }
     let next = nextPrayer(days, after: now)
-    let header = NSMenuItem()
-    header.attributedTitle = NSAttributedString(
-      string: strings.hijri(Hijri(today, offset: settings.calculation.hijriOffset)),
-      attributes: [.font: NSFont.systemFont(ofSize: 15, weight: .medium)])
-    menu.addItem(header)
-    menu.addItem(.separator())
-    let tabs = NSMutableParagraphStyle()
-    tabs.tabStops = [NSTextTab(textAlignment: .right, location: 170)]
+    let rightToLeft = strings.language.isRightToLeft
+    menu.userInterfaceLayoutDirection = rightToLeft ? .rightToLeft : .leftToRight
+    menu.addItem(.sectionHeader(title: strings.hijri(Hijri(today, offset: settings.calculation.hijriOffset))))
     for p in Prayer.allCases {
       let isNext = next?.prayer == p && next?.at == schedule.times[p]
-      let row = NSMenuItem()
-      row.attributedTitle = NSAttributedString(
-        string: "\(strings.name(p, on: today, weekdayIn: zone))\t\(clock(schedule.times[p], in: zone))",
-        attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 14, weight: isNext ? .bold : .regular), .paragraphStyle: tabs])
-      menu.addItem(row)
+      menu.addItem(prayerRow(strings.name(p, on: today, weekdayIn: zone), clock(schedule.times[p], in: zone), isNext: isNext, rightToLeft: rightToLeft))
     }
     menu.addItem(.separator())
     menu.addItem(withTitle: "\(place.name) · \(strings[schedule.source == .kemenag ? .kemenag : .calculated])", action: nil, keyEquivalent: "")
@@ -177,6 +171,28 @@ final class Controller: NSObject, NSMenuDelegate {
     menu.addItem(silentItem)
     settingsItem.title = strings[.settings]
     Signature.shared.menuFooter(settings: settingsItem).forEach(menu.addItem)
+  }
+
+  /// A prayer and its time as a view, since a menu item with no action is drawn greyed whatever its
+  /// colour, and the next prayer must stand out from the rest.
+  private func prayerRow(_ name: String, _ time: String, isNext: Bool, rightToLeft: Bool) -> NSMenuItem {
+    let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: isNext ? .semibold : .regular)
+    let labels = [name, time].map { text in
+      let l = NSTextField(labelWithString: text)
+      l.font = font
+      l.textColor = isNext ? .labelColor : .secondaryLabelColor
+      return l
+    }
+    let row = NSStackView(views: labels)
+    row.distribution = .equalSpacing
+    row.userInterfaceLayoutDirection = rightToLeft ? .rightToLeft : .leftToRight
+    row.edgeInsets = NSEdgeInsets(top: 3, left: 17, bottom: 3, right: 17)
+    row.frame.size = NSSize(width: 180, height: row.fittingSize.height)
+    row.autoresizingMask = [.width]
+    let item = NSMenuItem()
+    item.view = row
+    item.setAccessibilityLabel("\(name) \(time)")
+    return item
   }
 
   @objc func toggleSilent() {

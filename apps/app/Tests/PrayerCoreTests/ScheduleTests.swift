@@ -209,7 +209,9 @@ func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
         #expect(text.components(separatedBy: "%").count == english.components(separatedBy: "%").count, "\(key) \(lang)")
       }
     }
-    #expect(Strings(.french).timeFor("Asr", at: "15.12") == "C’est l’heure de Asr (15.12)")
+    #expect(Strings(.french).timeFor("15.12") == "Commence maintenant, à 15.12.")
+    #expect(Strings(.arabic).reminder(minutes: 5) == "بعد 5 دقائق.")
+    #expect(Strings(.arabic).reminder(minutes: 15) == "بعد 15 دقيقة.")
   }
 
   @Test func theLanguageFollowsTheUserUnlessArabicIsForced() {

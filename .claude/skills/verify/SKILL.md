@@ -5,7 +5,7 @@ description: Drive the real PrayerTime menubar app on this Mac and prove what it
 
 # Verify PrayerTime
 
-PrayerTime is a macOS status item. On every redraw, `-trace YES` makes it write one line to stderr: `<unix time> <title as drawn> <next prayer unix time>`, and `notify <text>` for each notification. Settings go in as the `settings` default, a JSON value, passed as a launch argument. A launch argument overrides the saved default without writing to it, so a drive never touches the installed app's settings.
+PrayerTime is a macOS status item. On every redraw, `-trace YES` makes it write one line to stderr: `<unix time> <title as drawn> <next prayer unix time>`, and `notify <title>: <text>` for each notification. Settings go in as the `settings` default, a JSON value, passed as a launch argument. A launch argument overrides the saved default without writing to it, so a drive never touches the installed app's settings.
 
 ## Launch
 

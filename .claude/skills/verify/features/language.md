@@ -1,6 +1,6 @@
 # Language
 
-The app speaks English, French or Arabic, following the user's languages, and Settings > Advanced can force Arabic.
+The app speaks English, French or Arabic, following the user's languages, and Settings > General can force Arabic.
 
 ## Sub-features
 
@@ -8,7 +8,7 @@ The app speaks English, French or Arabic, following the user's languages, and Se
 
 ## How to get to it (user POV)
 
-System Settings > General > Language & Region, or PrayerTime Settings > Advanced > Always use Arabic.
+System Settings > General > Language & Region, or PrayerTime Settings > General > Always use Arabic.
 
 ## Driving it with scripts/drive
 

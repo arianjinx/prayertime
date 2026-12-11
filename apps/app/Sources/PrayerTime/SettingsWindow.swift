@@ -11,7 +11,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private var actions: [ObjectIdentifier: (NSControl) -> Void] = [:]
   private let cityField = NSTextField()
   private let placeLabel = NSTextField(labelWithString: "")
-  private let statusLabel = NSTextField(labelWithString: "")
+  private var playButtons: [NSButton] = []
   private var forms: [NSGridView] = []
   private var widths: [NSView] = []
   private var notes: [NSTextField] = []
@@ -34,12 +34,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   func windowWillClose(_ notification: Notification) { controller.sounds.stop() }
 
-  func placeChanged() {
-    placeLabel.stringValue = describe(controller.place)
-    statusLabel.stringValue = ""
-  }
+  func placeChanged() { placeLabel.stringValue = describe(controller.place) }
 
-  func locationFailed() { statusLabel.stringValue = s[.locationDenied] }
+  func locationFailed() { placeLabel.stringValue = s[.locationDenied] }
+
+  /// The play buttons turn into stop buttons while a sound plays.
+  func soundsChanged() {
+    let playing = controller.sounds.isPlaying
+    for b in playButtons {
+      b.image = NSImage(systemSymbolName: playing ? "stop.circle" : "play.circle", accessibilityDescription: s[playing ? .stop : .play])
+    }
+  }
 
   /// Rebuilds every pane, for a change of language. Each pane is a toolbar button, as in Apple's own
   /// Settings windows, and ends with the credit line; all share the widest pane's width. Right-to-left
@@ -49,10 +54,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     forms = []
     widths = []
     notes = []
+    playButtons = []
     let direction: NSUserInterfaceLayoutDirection = s.language.isRightToLeft ? .rightToLeft : .leftToRight
     let panes: [(Strings.Key, String, NSView)] = [
       (.general, "gearshape", general()), (.location, "location", location()), (.calculation, "sun.horizon", calculation()),
-      (.notifications, "bell.badge", notifications()), (.advanced, "gearshape.2", advanced()),
+      (.notifications, "bell.badge", notifications()), (.sounds, "speaker.wave.2", sounds()),
     ]
     align()
     let views = panes.map { pane($0.2, direction) }
@@ -106,33 +112,55 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       ])
   }
 
+  /// Current location and a named city are two exclusive sources, so they are radio buttons, and the
+  /// city field only takes input while City is chosen. One line under them shows the place or what
+  /// the search is doing.
   private func location() -> NSView {
-    cityField.placeholderString = "Malang"
+    cityField.placeholderString = s[.cityName]
     cityField.target = self
     cityField.action = #selector(search)
-    cityField.widthAnchor.constraint(equalToConstant: 200).isActive = true
+    cityField.widthAnchor.constraint(equalToConstant: 180).isActive = true
     let searchButton = NSButton(title: s[.search], target: self, action: #selector(search))
     placeLabel.stringValue = describe(controller.place)
-    for l in [placeLabel, statusLabel] {
-      l.textColor = .secondaryLabelColor
-      l.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    placeLabel.textColor = .secondaryLabelColor
+    placeLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    let current = NSButton(radioButtonWithTitle: s[.currentLocation], target: nil, action: nil)
+    let city = NSButton(radioButtonWithTitle: s[.city], target: nil, action: nil)
+    func sync() {
+      let located = settings.useLocationServices
+      current.state = located ? .on : .off
+      city.state = located ? .off : .on
+      cityField.isEnabled = !located
+      searchButton.isEnabled = !located
     }
-    let city = NSStackView(views: [cityField, searchButton])
-    city.alignment = .firstBaseline
+    sync()
+    on(current) { [unowned self] _ in
+      settings.useLocationServices = true
+      sync()
+      placeLabel.stringValue = s[.locating]
+      controller.locator.locate()
+    }
+    on(city) { [unowned self] _ in
+      settings.useLocationServices = false
+      sync()
+      window.makeFirstResponder(cityField)
+    }
+    let cityRow = NSStackView(views: [city, cityField, searchButton])
+    cityRow.alignment = .firstBaseline
+    let refresh = NSButton(title: s[.refresh], target: nil, action: nil)
+    on(refresh) { [unowned self] _ in
+      controller.schedules.refresh()
+      for f in (try? FileManager.default.contentsOfDirectory(at: Cache.folder, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: f) }
+      controller.reload()
+    }
     return form(
       [
-        [NSView(), check(s[.useMyLocation], settings.useLocationServices) { [unowned self] on in
-          settings.useLocationServices = on
-          if on {
-            statusLabel.stringValue = s[.locating]
-            controller.locator.locate()
-          }
-        }],
+        [label(s[.locationSource]), current],
+        [NSView(), cityRow],
+        [NSView(), placeLabel],
       ],
       [
-        [label(s[.city]), city],
-        [NSView(), placeLabel],
-        [NSView(), statusLabel],
+        [NSView(), refresh],
       ])
   }
 
@@ -151,13 +179,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     adjust.columnSpacing = 6
     adjust.column(at: 0).xPlacement = .trailing
     adjust.column(at: 2).xPlacement = .trailing
-    adjust.column(at: 2).leadingPadding = 18
+    adjust.column(at: 2).leadingPadding = 12
     adjust.rowAlignment = .firstBaseline
     let note = NSTextField(wrappingLabelWithString: s[.publishedNote])
     note.textColor = .secondaryLabelColor
     note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
     notes.append(note)
     let adjustLabel = label(s[.adjust])
+    let offsets = [-2, -1, 0, 1, 2]
+    let offsetTitles = [s[.twoDaysEarlier], s[.oneDayEarlier], s[.asCalculated], s[.oneDayLater], s[.twoDaysLater]]
     let g = form(
       [
         [label(s[.method]), popup(methods, c.method.flatMap { Method.allCases.firstIndex(of: $0) }.map { $0 + 1 } ?? 0) { [unowned self] in
@@ -166,10 +196,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         [label(s[.asr2]), popup([s[.shafii], s[.hanafi]], Madhab.allCases.firstIndex(of: c.madhab)!) { [unowned self] in
           settings.calculation.madhab = Madhab.allCases[$0]
         }],
+        [NSView(), note],
         [label(s[.highLatitude]), popup(rules, HighLatitudeRule.allCases.firstIndex(of: c.highLatitude)!) { [unowned self] in
           settings.calculation.highLatitude = HighLatitudeRule.allCases[$0]
         }],
-        [NSView(), note],
       ],
       [
         [label(s[.fajrAngle]), popup(angles, angleIndex(c.fajrAngle)) { [unowned self] in settings.calculation.fajrAngle = angle($0) }],
@@ -177,8 +207,14 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       ],
       [
         [adjustLabel, adjust],
+      ],
+      [
+        [label(s[.hijriOffset]), popup(offsetTitles, offsets.firstIndex(of: c.hijriOffset) ?? 2) { [unowned self] in
+          settings.calculation.hijriOffset = offsets[$0]
+        }],
       ])
-    g.row(at: g.numberOfRows - 1).rowAlignment = .none
+    let adjustRow = g.cell(for: adjustLabel)!.row!
+    adjustRow.rowAlignment = .none
     g.cell(for: adjustLabel)!.yPlacement = .none
     g.cell(for: adjustLabel)!.customPlacementConstraints = [adjustLabel.firstBaselineAnchor.constraint(equalTo: cells[0][0].firstBaselineAnchor)]
     return g
@@ -195,7 +231,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       }
       adhan.setAccessibilityLabel("\(s.name(p)) \(s[.adhan])")
       notice.setAccessibilityLabel("\(s.name(p)) \(s[.notification])")
-      if p == .sunrise { adhan.isEnabled = false }
+      adhan.isHidden = p == .sunrise
       return [label(s.name(p)), adhan, notice]
     }
     let header = [s[.adhan], s[.notification]].map { title in
@@ -209,64 +245,76 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     func reminder(_ key: Strings.Key, _ value: Int, _ set: @escaping (Int) -> Void) -> [NSView] {
       [label(s[key]), popup(reminderTitles, reminders.firstIndex(of: value) ?? 0) { set(reminders[$0]) }]
     }
+    let table = NSGridView(views: [[NSGridCell.emptyContentView] + header] + rows)
+    table.rowSpacing = 6
+    table.columnSpacing = 18
+    table.rowAlignment = .firstBaseline
+    table.column(at: 0).xPlacement = .leading
+    for column in 1...2 { table.column(at: column).xPlacement = .center }
+    table.row(at: 0).bottomPadding = -2
+    let alertLabel = label(s[.alertFor])
     let g = form(
-      [[NSView()] + header] + rows,
+      [[alertLabel, table]],
       [
         reminder(.remindFajr, a.reminderBeforeFajr) { [unowned self] in settings.alerts.reminderBeforeFajr = $0 },
         reminder(.remindSunrise, a.reminderBeforeSunrise) { [unowned self] in settings.alerts.reminderBeforeSunrise = $0 },
       ])
-    for column in 1...2 {
-      g.column(at: column).xPlacement = .center
-      g.column(at: column).width = header.map(\.fittingSize.width).max()!
-    }
-    g.row(at: 0).bottomPadding = -4
+    g.row(at: 0).rowAlignment = .none
+    g.cell(for: alertLabel)!.yPlacement = .none
+    g.cell(for: alertLabel)!.customPlacementConstraints = [alertLabel.firstBaselineAnchor.constraint(equalTo: rows[0][0].firstBaselineAnchor)]
     return g
   }
 
-  private func advanced() -> NSView {
+  private func sounds() -> NSView {
     let a = settings.alerts
     let sounds = AlertSettings.Sound.allCases
     let soundTitles = [s[.makkah], s[.madinah], s[.fajrRecording], s[.custom]]
     func soundRow(_ key: Strings.Key, _ value: AlertSettings.Sound, _ set: @escaping (AlertSettings.Sound) -> Void) -> [NSView] {
-      let play = NSButton(image: NSImage(systemSymbolName: "play.circle", accessibilityDescription: "Play")!, target: nil, action: nil)
+      let play = NSButton(image: NSImage(systemSymbolName: "play.circle", accessibilityDescription: s[.play])!, target: nil, action: nil)
       play.isBordered = false
-      let pick = popup(soundTitles, sounds.firstIndex(of: value)!) { [unowned self] i in
-        if sounds[i] == .custom { chooseFile() }
-        set(sounds[i])
+      playButtons.append(play)
+      var chosen = value
+      let pick = popup(soundTitles, sounds.firstIndex(of: value)!) { _ in }
+      on(pick) { [unowned self] control in
+        let i = (control as! NSPopUpButton).indexOfSelectedItem
+        guard sounds[i] == .custom else {
+          chosen = sounds[i]
+          return set(chosen)
+        }
+        chooseFile { picked in
+          if picked {
+            chosen = .custom
+            set(chosen)
+          } else {
+            pick.selectItem(at: sounds.firstIndex(of: chosen)!)
+          }
+        }
       }
       on(play) { [unowned self] _ in
-        let current = sounds[pick.indexOfSelectedItem]
-        if controller.sounds.isPlaying { controller.sounds.stop() } else { controller.sounds.preview(current, custom: settings.alerts.customSoundPath, volume: settings.alerts.volume) }
+        if controller.sounds.isPlaying { controller.sounds.stop() } else { controller.sounds.preview(chosen, custom: settings.alerts.customSoundPath, volume: settings.alerts.volume) }
       }
       let row = NSStackView(views: [pick, play])
       row.spacing = 6
       return [label(s[key]), row]
     }
-    let volume = NSSlider(value: a.volume, minValue: 0, maxValue: 1, target: nil, action: nil)
+    let slider = NSSlider(value: a.volume, minValue: 0, maxValue: 1, target: nil, action: nil)
+    on(slider) { [unowned self] in settings.alerts.volume = ($0 as! NSSlider).doubleValue }
+    let quiet = NSImageView(image: NSImage(systemSymbolName: "speaker.fill", accessibilityDescription: nil)!)
+    let loud = NSImageView(image: NSImage(systemSymbolName: "speaker.wave.3.fill", accessibilityDescription: nil)!)
+    for icon in [quiet, loud] { icon.contentTintColor = .secondaryLabelColor }
+    let volume = NSStackView(views: [quiet, slider, loud])
+    volume.spacing = 6
+    slider.setContentHuggingPriority(.defaultLow, for: .horizontal)
     widths.append(volume)
-    on(volume) { [unowned self] in settings.alerts.volume = ($0 as! NSSlider).doubleValue }
-    let offsets = [-2, -1, 0, 1, 2]
-    let refresh = NSButton(title: s[.refresh], target: nil, action: nil)
-    on(refresh) { [unowned self] _ in
-      controller.schedules.refresh()
-      for f in (try? FileManager.default.contentsOfDirectory(at: Cache.folder, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: f) }
-      controller.reload()
-    }
     return form(
       [
         soundRow(.adhanSound, a.sound) { [unowned self] in settings.alerts.sound = $0 },
         soundRow(.fajrAdhan, a.fajrSound) { [unowned self] in settings.alerts.fajrSound = $0 },
         [label(s[.volume]), volume],
+      ],
+      [
         [NSView(), check(s[.dua], a.dua) { [unowned self] in settings.alerts.dua = $0 }],
         [NSView(), check(s[.pauseMusic], a.pauseMusic) { [unowned self] in settings.alerts.pauseMusic = $0 }],
-      ],
-      [
-        [label(s[.hijriOffset]), popup(offsets.map { $0 == 0 ? "0" : String(format: "%+d %@", $0, s[.days]) }, offsets.firstIndex(of: settings.calculation.hijriOffset) ?? 2) { [unowned self] in
-          settings.calculation.hijriOffset = offsets[$0]
-        }],
-      ],
-      [
-        [label(s[.schedule]), refresh],
       ])
   }
 
@@ -275,11 +323,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   @objc private func search() {
     let name = cityField.stringValue.trimmingCharacters(in: .whitespaces)
     guard !name.isEmpty else { return }
-    statusLabel.stringValue = s[.locating]
+    placeLabel.stringValue = s[.locating]
     controller.locator.search(name) { [weak self] place in
       guard let self else { return }
       guard let place else {
-        statusLabel.stringValue = s[.notFound]
+        placeLabel.stringValue = s[.notFound]
         return
       }
       settings.useLocationServices = false
@@ -296,7 +344,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     alert.alertStyle = .warning
     alert.messageText = s[.resetQuestion]
     alert.informativeText = s[.resetInfo]
-    alert.addButton(withTitle: s[.reset]).hasDestructiveAction = true
+    alert.addButton(withTitle: s[.reset])
     alert.addButton(withTitle: s[.cancel])
     alert.beginSheetModal(for: window) { [unowned self] response in
       guard response == .alertFirstButtonReturn else { return }
@@ -315,13 +363,16 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
   }
 
-  private func chooseFile() {
+  private func chooseFile(_ done: @escaping (Bool) -> Void) {
     let panel = NSOpenPanel()
     panel.allowedContentTypes = [.audio]
     panel.beginSheetModal(for: window) { [unowned self] response in
-      if response == .OK, let url = panel.url { settings.alerts.customSoundPath = url.path }
+      guard response == .OK, let url = panel.url else { return done(false) }
+      settings.alerts.customSoundPath = url.path
+      done(true)
     }
   }
+
 
   @objc private func changed(_ sender: NSControl) { actions[ObjectIdentifier(sender)]?(sender) }
 
@@ -402,7 +453,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     for g in forms { g.column(at: 0).width = labelWidth }
     let controlWidth = max(widths.map(\.fittingSize.width).max()!, 200)
     for v in widths { v.widthAnchor.constraint(equalToConstant: controlWidth).isActive = true }
-    for n in notes { n.preferredMaxLayoutWidth = controlWidth + 40 }
+    for n in notes { n.preferredMaxLayoutWidth = controlWidth }
   }
 
   private static let margin: CGFloat = 32
