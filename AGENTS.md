@@ -28,7 +28,7 @@ GOAL.md is this repo's goal, a ladder of rungs measured against Kemenag RI's pub
 - The commit message is the record: `type(scope): summary`, then why, with the commands and the numbers.
 - Never silence a check or weaken a test. Fix the code, not the check.
 - A speed or memory claim needs the interleaved method in FRONTIER.md.
-- The standard this repo keeps is in `docs/STACK.md`.
+- The stack rules this repo keeps are `build/stack.md` in arianjinx-mode.
 
 ## Rules
 
