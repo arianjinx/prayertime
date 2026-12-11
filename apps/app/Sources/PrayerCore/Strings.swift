@@ -16,6 +16,7 @@ public struct Strings: Sendable {
     case fajrAngle, ishaAngle, methodDefault, adjust, minutes
     case adhan, notification, adhanSound, fajrAdhan, makkah, madinah, fajrRecording, custom, chooseFile, volume, dua
     case remindFajr, remindSunrise, off, pauseMusic, hijriOffset, days, refresh, publishedNote
+    case resetAll, resetQuestion, resetInfo, reset, cancel, menuBar, language, schedule
   }
 
   private static let table: [Key: [String]] = [
@@ -86,6 +87,18 @@ public struct Strings: Sendable {
     .hijriOffset: ["Hijri date:", "Date hégirienne :", "التاريخ الهجري:"],
     .days: ["days", "jours", "أيام"],
     .refresh: ["Refresh the schedule", "Actualiser les horaires", "تحديث المواقيت"],
+    .resetAll: ["Reset to Defaults…", "Rétablir les réglages par défaut…", "استعادة الإعدادات الافتراضية…"],
+    .resetQuestion: ["Reset PrayerTime to its defaults?", "Rétablir les réglages par défaut de PrayerTime ?", "استعادة الإعدادات الافتراضية لـ PrayerTime؟"],
+    .resetInfo: [
+      "Every setting goes back to its default. Start at Login and the menu bar position stay as they are.",
+      "Chaque réglage reprend sa valeur par défaut. Le lancement à l’ouverture de session et la place dans la barre des menus ne changent pas.",
+      "تعود كل الإعدادات إلى قيمها الافتراضية، ويبقى التشغيل عند تسجيل الدخول وموضع الأيقونة في شريط القوائم كما هما.",
+    ],
+    .reset: ["Reset", "Réinitialiser", "إعادة الضبط"],
+    .menuBar: ["Menu bar:", "Barre des menus :", "شريط القوائم:"],
+    .language: ["Language:", "Langue :", "اللغة:"],
+    .schedule: ["Schedule:", "Horaires :", "المواقيت:"],
+    .cancel: ["Cancel", "Annuler", "إلغاء"],
     .publishedNote: [
       "In Indonesia the times come from Kemenag RI’s published schedule while the method is Kemenag and Asr is Shafi’i.",
       "En Indonésie, les horaires viennent du calendrier publié par le Kemenag RI tant que la méthode est Kemenag et l’Asr chafiite.",

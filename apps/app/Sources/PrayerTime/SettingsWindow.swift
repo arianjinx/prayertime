@@ -12,6 +12,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private let cityField = NSTextField()
   private let placeLabel = NSTextField(labelWithString: "")
   private let statusLabel = NSTextField(labelWithString: "")
+  private var forms: [NSGridView] = []
+  private var widths: [NSView] = []
+  private var notes: [NSTextField] = []
 
   init(controller: Controller) {
     self.controller = controller
@@ -26,6 +29,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     NSApp.activate()
     window.center()
     window.makeKeyAndOrderFront(nil)
+    window.makeFirstResponder(nil)
   }
 
   func windowWillClose(_ notification: Notification) { controller.sounds.stop() }
@@ -42,17 +46,23 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   /// languages read the toolbar from the right, so General sits rightmost.
   private func build() {
     actions = [:]
+    forms = []
+    widths = []
+    notes = []
     let direction: NSUserInterfaceLayoutDirection = s.language.isRightToLeft ? .rightToLeft : .leftToRight
-    let forms: [(Strings.Key, String, NSView)] = [
+    let panes: [(Strings.Key, String, NSView)] = [
       (.general, "gearshape", general()), (.location, "location", location()), (.calculation, "sun.horizon", calculation()),
       (.notifications, "bell.badge", notifications()), (.advanced, "gearshape.2", advanced()),
     ]
-    let width = forms.map { $0.2.fittingSize.width }.max()! + 2 * Self.margin
+    align()
+    let views = panes.map { pane($0.2, direction) }
+    let width = panes.map { $0.2.fittingSize.width }.max()! + 2 * Self.margin
     let tabs = Panes()
     tabs.tabStyle = .toolbar
-    for (key, symbol, form) in s.language.isRightToLeft ? forms.reversed() : forms {
+    let order = Array(zip(panes, views))
+    for ((key, symbol, _), view) in s.language.isRightToLeft ? order.reversed() : order {
       let page = NSViewController()
-      page.view = pane(form, direction)
+      page.view = view
       page.view.widthAnchor.constraint(equalToConstant: width).isActive = true
       let item = NSTabViewItem(viewController: page)
       item.identifier = symbol
@@ -60,7 +70,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: s[key])
       tabs.addTabViewItem(item)
     }
-    tabs.selectedTabViewItemIndex = tabs.tabViewItems.firstIndex { $0.identifier as? String == UserDefaults.standard.string(forKey: Panes.key) } ?? (s.language.isRightToLeft ? forms.count - 1 : 0)
+    tabs.selectedTabViewItemIndex = tabs.tabViewItems.firstIndex { $0.identifier as? String == UserDefaults.standard.string(forKey: Panes.key) } ?? (s.language.isRightToLeft ? panes.count - 1 : 0)
     window.toolbarStyle = .preference
     window.contentViewController = tabs
     tabs.fit()
@@ -74,42 +84,56 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
   }
 
-  // MARK: Tabs
+  // MARK: Panes
 
   private func general() -> NSView {
     let d = settings.display
-    return grid([
-      [NSView(), check(s[.showIcon], d.showIcon) { [unowned self] in settings.display.showIcon = $0 }],
-      [label(s[.prayerName]), popup([s[.nameFull], s[.nameLetter], s[.nameHidden]], Display.Name.allCases.firstIndex(of: d.name)!) { [unowned self] in
-        settings.display.name = Display.Name.allCases[$0]
-      }],
-      [label(s[.show]), popup([s[.countdown], s[.time]], Display.Value.allCases.firstIndex(of: d.value)!) { [unowned self] in
-        settings.display.value = Display.Value.allCases[$0]
-      }],
-    ])
+    return form(
+      [
+        [label(s[.menuBar]), check(s[.showIcon], d.showIcon) { [unowned self] in settings.display.showIcon = $0 }],
+        [label(s[.prayerName]), popup([s[.nameFull], s[.nameLetter], s[.nameHidden]], Display.Name.allCases.firstIndex(of: d.name)!) { [unowned self] in
+          settings.display.name = Display.Name.allCases[$0]
+        }],
+        [label(s[.show]), popup([s[.countdown], s[.time]], Display.Value.allCases.firstIndex(of: d.value)!) { [unowned self] in
+          settings.display.value = Display.Value.allCases[$0]
+        }],
+      ],
+      [
+        [label(s[.language]), check(s[.alwaysArabic], settings.forceArabic) { [unowned self] on in
+          settings.forceArabic = on
+          DispatchQueue.main.async { self.build() }
+        }],
+      ])
   }
 
   private func location() -> NSView {
     cityField.placeholderString = "Malang"
     cityField.target = self
     cityField.action = #selector(search)
-    cityField.widthAnchor.constraint(equalToConstant: 220).isActive = true
+    cityField.widthAnchor.constraint(equalToConstant: 200).isActive = true
     let searchButton = NSButton(title: s[.search], target: self, action: #selector(search))
     placeLabel.stringValue = describe(controller.place)
-    placeLabel.textColor = .secondaryLabelColor
-    statusLabel.textColor = .secondaryLabelColor
-    return grid([
-      [NSView(), check(s[.useMyLocation], settings.useLocationServices) { [unowned self] on in
-        settings.useLocationServices = on
-        if on {
-          statusLabel.stringValue = s[.locating]
-          controller.locator.locate()
-        }
-      }],
-      [label(s[.city]), NSStackView(views: [cityField, searchButton])],
-      [NSView(), placeLabel],
-      [NSView(), statusLabel],
-    ])
+    for l in [placeLabel, statusLabel] {
+      l.textColor = .secondaryLabelColor
+      l.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    }
+    let city = NSStackView(views: [cityField, searchButton])
+    city.alignment = .firstBaseline
+    return form(
+      [
+        [NSView(), check(s[.useMyLocation], settings.useLocationServices) { [unowned self] on in
+          settings.useLocationServices = on
+          if on {
+            statusLabel.stringValue = s[.locating]
+            controller.locator.locate()
+          }
+        }],
+      ],
+      [
+        [label(s[.city]), city],
+        [NSView(), placeLabel],
+        [NSView(), statusLabel],
+      ])
   }
 
   private func calculation() -> NSView {
@@ -119,55 +143,84 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let angles = [s[.methodDefault]] + stride(from: 12.0, through: 20.0, by: 0.5).map { String(format: "%.1f°", $0) }
     func angleIndex(_ a: Double?) -> Int { a.map { Int(($0 - 12) * 2) + 1 } ?? 0 }
     func angle(_ i: Int) -> Double? { i == 0 ? nil : 12 + Double(i - 1) / 2 }
-    let adjust = NSStackView(views: Prayer.allCases.map { p in
-      let field = stepper(c.adjustments[p] ?? 0, -30...30) { [unowned self] in settings.calculation.adjustments[p] = $0 == 0 ? nil : $0 }
-      let stack = NSStackView(views: [NSTextField(labelWithString: s.name(p)), field])
-      stack.orientation = .vertical
-      stack.spacing = 2
-      return stack
-    })
+    let cells = Prayer.allCases.map { p in
+      [label(s.name(p)), stepper(c.adjustments[p] ?? 0, -30...30) { [unowned self] in settings.calculation.adjustments[p] = $0 == 0 ? nil : $0 }]
+    }
+    let adjust = NSGridView(views: stride(from: 0, to: cells.count, by: 2).map { cells[$0] + cells[$0 + 1] })
+    adjust.rowSpacing = 6
+    adjust.columnSpacing = 6
+    adjust.column(at: 0).xPlacement = .trailing
+    adjust.column(at: 2).xPlacement = .trailing
+    adjust.column(at: 2).leadingPadding = 18
+    adjust.rowAlignment = .firstBaseline
     let note = NSTextField(wrappingLabelWithString: s[.publishedNote])
     note.textColor = .secondaryLabelColor
     note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-    note.preferredMaxLayoutWidth = 340
-    return grid([
-      [label(s[.method]), popup(methods, c.method.flatMap { Method.allCases.firstIndex(of: $0) }.map { $0 + 1 } ?? 0) { [unowned self] in
-        settings.calculation.method = $0 == 0 ? nil : Method.allCases[$0 - 1]
-      }],
-      [label(s[.asr2]), popup([s[.shafii], s[.hanafi]], Madhab.allCases.firstIndex(of: c.madhab)!) { [unowned self] in
-        settings.calculation.madhab = Madhab.allCases[$0]
-      }],
-      [label(s[.highLatitude]), popup(rules, HighLatitudeRule.allCases.firstIndex(of: c.highLatitude)!) { [unowned self] in
-        settings.calculation.highLatitude = HighLatitudeRule.allCases[$0]
-      }],
-      [label(s[.fajrAngle]), popup(angles, angleIndex(c.fajrAngle)) { [unowned self] in settings.calculation.fajrAngle = angle($0) }],
-      [label(s[.ishaAngle]), popup(angles, angleIndex(c.ishaAngle)) { [unowned self] in settings.calculation.ishaAngle = angle($0) }],
-      [label(s[.adjust]), adjust],
-      [NSView(), note],
-    ])
+    notes.append(note)
+    let adjustLabel = label(s[.adjust])
+    let g = form(
+      [
+        [label(s[.method]), popup(methods, c.method.flatMap { Method.allCases.firstIndex(of: $0) }.map { $0 + 1 } ?? 0) { [unowned self] in
+          settings.calculation.method = $0 == 0 ? nil : Method.allCases[$0 - 1]
+        }],
+        [label(s[.asr2]), popup([s[.shafii], s[.hanafi]], Madhab.allCases.firstIndex(of: c.madhab)!) { [unowned self] in
+          settings.calculation.madhab = Madhab.allCases[$0]
+        }],
+        [label(s[.highLatitude]), popup(rules, HighLatitudeRule.allCases.firstIndex(of: c.highLatitude)!) { [unowned self] in
+          settings.calculation.highLatitude = HighLatitudeRule.allCases[$0]
+        }],
+        [NSView(), note],
+      ],
+      [
+        [label(s[.fajrAngle]), popup(angles, angleIndex(c.fajrAngle)) { [unowned self] in settings.calculation.fajrAngle = angle($0) }],
+        [label(s[.ishaAngle]), popup(angles, angleIndex(c.ishaAngle)) { [unowned self] in settings.calculation.ishaAngle = angle($0) }],
+      ],
+      [
+        [adjustLabel, adjust],
+      ])
+    g.row(at: g.numberOfRows - 1).rowAlignment = .none
+    g.cell(for: adjustLabel)!.yPlacement = .none
+    g.cell(for: adjustLabel)!.customPlacementConstraints = [adjustLabel.firstBaselineAnchor.constraint(equalTo: cells[0][0].firstBaselineAnchor)]
+    return g
   }
 
   private func notifications() -> NSView {
     let a = settings.alerts
     let rows = Prayer.allCases.map { p -> [NSView] in
-      let adhan = check(s[.adhan], a.adhan.contains(p)) { [unowned self] on in
+      let adhan = check("", a.adhan.contains(p)) { [unowned self] on in
         if on { settings.alerts.adhan.insert(p) } else { settings.alerts.adhan.remove(p) }
       }
-      let notice = check(s[.notification], a.notify.contains(p)) { [unowned self] on in
+      let notice = check("", a.notify.contains(p)) { [unowned self] on in
         if on { settings.alerts.notify.insert(p) } else { settings.alerts.notify.remove(p) }
       }
+      adhan.setAccessibilityLabel("\(s.name(p)) \(s[.adhan])")
+      notice.setAccessibilityLabel("\(s.name(p)) \(s[.notification])")
       if p == .sunrise { adhan.isEnabled = false }
-      return [label(s.name(p)), NSStackView(views: [adhan, notice])]
+      return [label(s.name(p)), adhan, notice]
+    }
+    let header = [s[.adhan], s[.notification]].map { title in
+      let l = label(title)
+      l.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+      l.textColor = .secondaryLabelColor
+      return l
     }
     let reminders = [0, 5, 10, 15, 20, 30, 45, 60]
     let reminderTitles = reminders.map { $0 == 0 ? s[.off] : "\($0) \(s[.minutes])" }
     func reminder(_ key: Strings.Key, _ value: Int, _ set: @escaping (Int) -> Void) -> [NSView] {
       [label(s[key]), popup(reminderTitles, reminders.firstIndex(of: value) ?? 0) { set(reminders[$0]) }]
     }
-    return grid(rows + [
-      reminder(.remindFajr, a.reminderBeforeFajr) { [unowned self] in settings.alerts.reminderBeforeFajr = $0 },
-      reminder(.remindSunrise, a.reminderBeforeSunrise) { [unowned self] in settings.alerts.reminderBeforeSunrise = $0 },
-    ])
+    let g = form(
+      [[NSView()] + header] + rows,
+      [
+        reminder(.remindFajr, a.reminderBeforeFajr) { [unowned self] in settings.alerts.reminderBeforeFajr = $0 },
+        reminder(.remindSunrise, a.reminderBeforeSunrise) { [unowned self] in settings.alerts.reminderBeforeSunrise = $0 },
+      ])
+    for column in 1...2 {
+      g.column(at: column).xPlacement = .center
+      g.column(at: column).width = header.map(\.fittingSize.width).max()!
+    }
+    g.row(at: 0).bottomPadding = -4
+    return g
   }
 
   private func advanced() -> NSView {
@@ -185,10 +238,12 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let current = sounds[pick.indexOfSelectedItem]
         if controller.sounds.isPlaying { controller.sounds.stop() } else { controller.sounds.preview(current, custom: settings.alerts.customSoundPath, volume: settings.alerts.volume) }
       }
-      return [label(s[key]), NSStackView(views: [pick, play])]
+      let row = NSStackView(views: [pick, play])
+      row.spacing = 6
+      return [label(s[key]), row]
     }
     let volume = NSSlider(value: a.volume, minValue: 0, maxValue: 1, target: nil, action: nil)
-    volume.widthAnchor.constraint(equalToConstant: 180).isActive = true
+    widths.append(volume)
     on(volume) { [unowned self] in settings.alerts.volume = ($0 as! NSSlider).doubleValue }
     let offsets = [-2, -1, 0, 1, 2]
     let refresh = NSButton(title: s[.refresh], target: nil, action: nil)
@@ -197,21 +252,22 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       for f in (try? FileManager.default.contentsOfDirectory(at: Cache.folder, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: f) }
       controller.reload()
     }
-    return grid([
-      soundRow(.adhanSound, a.sound) { [unowned self] in settings.alerts.sound = $0 },
-      soundRow(.fajrAdhan, a.fajrSound) { [unowned self] in settings.alerts.fajrSound = $0 },
-      [label(s[.volume]), volume],
-      [NSView(), check(s[.dua], a.dua) { [unowned self] in settings.alerts.dua = $0 }],
-      [NSView(), check(s[.pauseMusic], a.pauseMusic) { [unowned self] in settings.alerts.pauseMusic = $0 }],
-      [label(s[.hijriOffset]), popup(offsets.map { $0 == 0 ? "0" : String(format: "%+d %@", $0, s[.days]) }, offsets.firstIndex(of: settings.calculation.hijriOffset) ?? 2) { [unowned self] in
-        settings.calculation.hijriOffset = offsets[$0]
-      }],
-      [NSView(), check(s[.alwaysArabic], settings.forceArabic) { [unowned self] on in
-        settings.forceArabic = on
-        DispatchQueue.main.async { self.build() }
-      }],
-      [NSView(), refresh],
-    ])
+    return form(
+      [
+        soundRow(.adhanSound, a.sound) { [unowned self] in settings.alerts.sound = $0 },
+        soundRow(.fajrAdhan, a.fajrSound) { [unowned self] in settings.alerts.fajrSound = $0 },
+        [label(s[.volume]), volume],
+        [NSView(), check(s[.dua], a.dua) { [unowned self] in settings.alerts.dua = $0 }],
+        [NSView(), check(s[.pauseMusic], a.pauseMusic) { [unowned self] in settings.alerts.pauseMusic = $0 }],
+      ],
+      [
+        [label(s[.hijriOffset]), popup(offsets.map { $0 == 0 ? "0" : String(format: "%+d %@", $0, s[.days]) }, offsets.firstIndex(of: settings.calculation.hijriOffset) ?? 2) { [unowned self] in
+          settings.calculation.hijriOffset = offsets[$0]
+        }],
+      ],
+      [
+        [label(s[.schedule]), refresh],
+      ])
   }
 
   // MARK: Actions
@@ -228,6 +284,32 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       }
       settings.useLocationServices = false
       settings.place = place
+      build()
+      placeChanged()
+    }
+  }
+
+  /// Clears every saved value in the app's defaults after a warning, except the menu bar spot and the
+  /// login item's first-run mark, so the icon stays put and the app does not re-add itself to Login Items.
+  @objc private func confirmReset() {
+    let alert = NSAlert()
+    alert.alertStyle = .warning
+    alert.messageText = s[.resetQuestion]
+    alert.informativeText = s[.resetInfo]
+    alert.addButton(withTitle: s[.reset]).hasDestructiveAction = true
+    alert.addButton(withTitle: s[.cancel])
+    alert.beginSheetModal(for: window) { [unowned self] response in
+      guard response == .alertFirstButtonReturn else { return }
+      controller.sounds.stop()
+      let defaults = UserDefaults.standard
+      for key in defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?.keys ?? [:].keys
+      where !key.hasPrefix("NSStatusItem Preferred Position") && key != "loginItemConfigured" {
+        defaults.removeObject(forKey: key)
+      }
+      controller.settings = Store.load()
+      controller.apply()
+      if controller.settings.useLocationServices { controller.locator.locate() }
+      cityField.stringValue = ""
       build()
       placeChanged()
     }
@@ -269,6 +351,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let p = NSPopUpButton()
     p.addItems(withTitles: titles)
     p.selectItem(at: selected)
+    widths.append(p)
     on(p) { set(($0 as! NSPopUpButton).indexOfSelectedItem) }
     return p
   }
@@ -288,33 +371,75 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     return NSStackView(views: [field, step])
   }
 
-  private func grid(_ rows: [[NSView]]) -> NSView {
-    let g = NSGridView(views: rows)
+  /// One settings form: labels in a trailing column, controls on one leading edge, and a gap between
+  /// sections. A row shorter than the widest one spreads its last control over the remaining columns.
+  private func form(_ sections: [[NSView]]...) -> NSGridView {
+    let rows = sections.flatMap { $0 }
+    let columns = rows.map(\.count).max()!
+    let g = NSGridView(views: rows.map { $0 + Array(repeating: NSGridCell.emptyContentView, count: columns - $0.count) })
     g.column(at: 0).xPlacement = .trailing
-    g.column(at: 1).xPlacement = .leading
+    for c in 1..<columns { g.column(at: c).xPlacement = .leading }
     g.rowAlignment = .firstBaseline
-    g.rowSpacing = 12
+    g.rowSpacing = 10
     g.columnSpacing = 8
+    var start = 0
+    for (i, section) in sections.enumerated() {
+      if i > 0 { g.row(at: start).topPadding = 16 }
+      for (j, row) in section.enumerated() where row.count < columns {
+        g.row(at: start + j).mergeCells(in: NSRange(location: row.count - 1, length: columns - row.count + 1))
+        g.cell(atColumnIndex: row.count - 1, rowIndex: start + j).xPlacement = .leading
+      }
+      start += section.count
+    }
+    forms.append(g)
     return g
+  }
+
+  /// Every pane puts its labels in a column of the same width and gives popups and sliders one width,
+  /// so switching panes leaves the edge between labels and controls where it was.
+  private func align() {
+    let labelWidth = forms.flatMap { g in (0..<g.numberOfRows).compactMap { g.cell(atColumnIndex: 0, rowIndex: $0).contentView?.fittingSize.width } }.max()!
+    for g in forms { g.column(at: 0).width = labelWidth }
+    let controlWidth = max(widths.map(\.fittingSize.width).max()!, 200)
+    for v in widths { v.widthAnchor.constraint(equalToConstant: controlWidth).isActive = true }
+    for n in notes { n.preferredMaxLayoutWidth = controlWidth + 40 }
   }
 
   private static let margin: CGFloat = 32
 
-  /// The form centred over the credit line, laid out in the language's direction. AppKit views do not
-  /// inherit a direction, so every view gets it.
+  /// The form and Reset to Defaults on the margin where the language starts reading, with the credit
+  /// line centred under them. Pinned to the window's left or right edge by direction, since a stack
+  /// view drops its trailing margin right to left. AppKit views do not inherit a direction, so every
+  /// view gets it.
   private func pane(_ form: NSView, _ direction: NSUserInterfaceLayoutDirection) -> NSView {
-    let stack = NSStackView(views: [form, Signature.shared.creditButton()])
-    stack.orientation = .vertical
-    stack.alignment = .centerX
-    stack.spacing = 24
-    stack.edgeInsets = NSEdgeInsets(top: 20, left: Self.margin, bottom: 14, right: Self.margin)
+    let credit = Signature.shared.creditButton()
+    let reset = NSButton(title: s[.resetAll], target: self, action: #selector(confirmReset))
+    let view = NSView()
+    for v in [form, reset, credit] {
+      v.translatesAutoresizingMaskIntoConstraints = false
+      view.addSubview(v)
+    }
+    func start(_ v: NSView) -> NSLayoutConstraint {
+      direction == .rightToLeft
+        ? v.rightAnchor.constraint(equalTo: view.rightAnchor, constant: -Self.margin)
+        : v.leftAnchor.constraint(equalTo: view.leftAnchor, constant: Self.margin)
+    }
+    NSLayoutConstraint.activate([
+      form.topAnchor.constraint(equalTo: view.topAnchor, constant: 20),
+      start(form),
+      reset.topAnchor.constraint(equalTo: form.bottomAnchor, constant: 24),
+      start(reset),
+      credit.topAnchor.constraint(equalTo: reset.bottomAnchor, constant: 12),
+      credit.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+      credit.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -14),
+    ])
     func orient(_ v: NSView) {
       v.userInterfaceLayoutDirection = direction
       if let text = v as? NSTextField, text.alignment == .natural { text.alignment = direction == .rightToLeft ? .right : .left }
       v.subviews.forEach(orient)
     }
-    orient(stack)
-    return stack
+    orient(view)
+    return view
   }
 }
 
@@ -333,6 +458,7 @@ private final class Panes: NSTabViewController {
     guard let window = view.window else { return }
     let item = tabViewItems[selectedTabViewItemIndex]
     window.title = item.label
+    window.makeFirstResponder(nil)
     guard let pane = item.view else { return }
     let size = window.frameRect(forContentRect: NSRect(origin: .zero, size: pane.fittingSize)).size
     let frame = NSRect(x: window.frame.minX, y: window.frame.maxY - size.height, width: size.width, height: size.height)
