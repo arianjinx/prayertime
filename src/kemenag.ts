@@ -23,7 +23,7 @@ export class KemenagError extends Schema.TaggedError<KemenagError>()("KemenagErr
   message: Schema.String,
 }) {}
 
-const cacheDir = `${homedir()}/Library/Caches/desktop-prayer-time`
+const cacheDir = `${homedir()}/Library/Caches/prayertime`
 
 const decode = Schema.decodeUnknownEffect(MonthResponse)
 

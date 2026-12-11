@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds "dist/Prayer Time.app". With --install, copies it to /Applications and starts it.
+# Builds dist/PrayerTime.app. With --install, copies it to /Applications and starts it.
 # On its first run the app adds itself to Login Items, so it starts after every restart.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-name="Prayer Time"
+name="PrayerTime"
 app="dist/$name.app"
 version=$(bun -e 'console.log((await Bun.file("package.json").json()).version ?? "0.1.0")')
 
@@ -20,7 +20,7 @@ cat >"$app/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleName</key><string>$name</string>
   <key>CFBundleDisplayName</key><string>$name</string>
-  <key>CFBundleIdentifier</key><string>app.desktop-prayer-time</string>
+  <key>CFBundleIdentifier</key><string>app.prayertime</string>
   <key>CFBundleExecutable</key><string>status-item</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>

@@ -1,6 +1,6 @@
 # Goal: a menubar prayer timer that is never a minute wrong and never a second late
 
-desktop-prayer-time climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a number that only goes up, measured by `scripts/score` against Kemenag RI's published schedule. A rung counts only when `scripts/verify.sh` passes on the same commit.
+PrayerTime climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a number that only goes up, measured by `scripts/score` against Kemenag RI's published schedule. A rung counts only when `scripts/verify.sh` passes on the same commit.
 
 | Rung | Law | Name | Score (higher is better) | Baseline | Frontier |
 |---|---|---|---|---|---|
