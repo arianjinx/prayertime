@@ -9,7 +9,8 @@ app="dist/$name.app"
 version=$(bun -e 'console.log((await Bun.file("package.json").json()).version ?? "0.1.0")')
 
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp assets/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 swiftc -O host/*.swift -o "$app/Contents/MacOS/status-item"
 bun build --compile --minify src/main.ts --outfile "$app/Contents/MacOS/prayer-core" >/dev/null
 
@@ -21,6 +22,7 @@ cat >"$app/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>$name</string>
   <key>CFBundleDisplayName</key><string>$name</string>
   <key>CFBundleIdentifier</key><string>me.arianpradana.prayertime</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>status-item</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
