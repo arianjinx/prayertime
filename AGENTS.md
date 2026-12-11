@@ -1,0 +1,25 @@
+# desktop-prayer-time
+
+A macOS menubar timer for the next prayer. TypeScript on Bun with Effect does all the work. `host/StatusItem.swift` only draws the status item from JSON lines on stdin.
+
+- `src/schedule.ts`: pure core. Prayer times, next prayer, countdown. Time comes in as an argument.
+- `src/kemenag.ts`: the official Kemenag schedule, cached per month in `~/Library/Caches/desktop-prayer-time`.
+- `src/main.ts`: the shell. It ticks on each wall-clock second. `TRACE=1` logs every frame. `STATUS_ITEM_HOST=cat` runs it without the Swift host.
+
+## Commands
+
+- Run: `bun run start` (builds the Swift host, then starts the app)
+- Type check: `bunx tsc --noEmit`
+- Test: `bun test`
+- Gate, all of the above plus the leak checks: `scripts/verify.sh`
+
+## Goal
+
+GOAL.md is this repo's goal, a ladder of rungs measured against Kemenag RI's published schedule. `scripts/score` prints every rung's number and its first failing case. To climb it:
+
+> /poteto-mode Hillclimb. The metric is the lowest rung in GOAL.md below its frontier, as `scripts/score` prints it, and the gate is `scripts/verify.sh`. Stop when every rung reaches its frontier.
+
+## Rules
+
+- Never put an agent in a commit: not as the author, the committer or a `Co-authored-by` trailer.
+- Name only this repo. Commits, PRs, comments and files never mention another repo, this computer's hostname, a username or a home path.

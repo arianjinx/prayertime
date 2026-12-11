@@ -50,10 +50,12 @@ const render = (now: Date, days: ReadonlyArray<DaySchedule>) => {
       next: next?.prayer === p && next.at === today.times[p],
     })),
     footer: `${CITY.name} · ${today.source === "kemenag" ? "Kemenag RI" : "calculated"}`,
+    at: next?.at.toISOString() ?? "",
   }
 }
 
-const host = Bun.spawn([`${import.meta.dir}/../bin/status-item`], { stdin: "pipe", stdout: "inherit", stderr: "inherit" })
+// STATUS_ITEM_HOST swaps the Swift host, e.g. `cat` to run headless in scripts/score.
+const host = Bun.spawn([process.env.STATUS_ITEM_HOST ?? `${import.meta.dir}/../bin/status-item`], { stdin: "pipe", stdout: "inherit", stderr: "inherit" })
 host.exited.then((code) => process.exit(code))
 
 const send = (msg: unknown) =>
@@ -76,7 +78,7 @@ const program = Effect.gen(function* () {
     }
     const frame = render(now, days)
     yield* send(frame)
-    if (process.env.TRACE) console.error(`${now.toISOString()} ${frame.title} [${frame.footer}]`)
+    if (process.env.TRACE) console.error(`${now.toISOString()} ${frame.title} ${frame.at} [${frame.footer}]`)
     // Sleep to the next wall-clock second instead of a fixed interval, so lag never accumulates
     // and the display is correct within one tick after the Mac wakes.
     const after = yield* Clock.currentTimeMillis

@@ -5,7 +5,7 @@
   "scripts": {
     "build:host": "mkdir -p bin && swiftc -O host/StatusItem.swift -o bin/status-item",
     "start": "bun run build:host && bun src/main.ts",
-    "check": "tsc --noEmit && bun test"
+    "check": "scripts/verify.sh"
   },
   "dependencies": {
     "adhan": "4.4.6",

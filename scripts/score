@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Prints every GOAL.md rung as one JSON object. --online adds the dependency audit (R3).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+r0=no
+scripts/verify.sh >/dev/null 2>&1 && r0=yes
+R0=$r0 bun scripts/score.ts "$@"
