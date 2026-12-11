@@ -1,7 +1,7 @@
 ------------------------------- MODULE Alerts -------------------------------
 (* When an adhan, notice or reminder sounds. Mirrors AlertBook.take and nextWake
-   in Sources/PrayerCore/Alerts.swift, and the tick, wake, clock-change and settings paths in
-   Sources/PrayerTime/App.swift. The app ticks synchronously in every handler, so no outside
+   in apps/app/Sources/PrayerCore/Alerts.swift, and the tick, wake, clock-change and settings paths in
+   apps/app/Sources/PrayerTime/App.swift. The app ticks synchronously in every handler, so no outside
    step (sleep, clock change, toggle, screens) happens while a tick is due: Settled guards them. One step of Tick is one call of Controller.tick(). Time is in
    whole steps; Window and Retention are AlertBook.window and AlertBook.retention scaled down. *)
 EXTENDS Naturals, FiniteSets

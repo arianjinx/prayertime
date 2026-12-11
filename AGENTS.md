@@ -1,19 +1,19 @@
 # PrayerTime
 
-A macOS menubar timer for the next prayer, with the adhan, notifications and a Settings window. Kind: native Swift, one AppKit process with no third-party packages, because only a native app can show text in the macOS menubar. Stage: early. There is no `LAUNCH.md`, no launch date and no paying user.
+A macOS menubar timer for the next prayer, with the adhan, notifications and a Settings window. Kind: native Swift, one AppKit process with no third-party packages, in `apps/app` of a Bun workspace, because only a native app can show text in the macOS menubar. Stage: early. There is no `LAUNCH.md`, no launch date and no paying user.
 
-- `Sources/PrayerCore/`: the pure core. The sun (`Sun.swift`), the methods and the calculation (`Method.swift`), Kemenag's published schedule (`Kemenag.swift`), the day types and the countdown (`Schedule.swift`), the alert plan, `AlertBook` and `nextWake` (`Alerts.swift`), the settings and the menubar title (`Display.swift`), and every word in English, French and Arabic (`Strings.swift`). Time always comes in as an argument.
-- `Sources/PrayerTime/`: the app. `App.swift` holds the status item, the menu and the one timer: each tick reads the clock once, redraws the title only if it changed, fires due alerts and sets the timer to `nextWake`. It wakes every second only while a seconds countdown is on a lit screen. `Schedules.swift` serves Kemenag's month from `~/Library/Caches/prayertime` or fetches it once. `Sounds.swift` plays the adhan and the dua and pauses Music or Spotify. `Locator.swift` turns Location Services or a city name into a place. `SettingsWindow.swift` is built on first open only. On its first run the app adds itself to Login Items, and the menu's "Start at Login" toggles that.
-- `assets/sounds/`: the adhan, Fajr adhan and dua recordings. `assets/sounds/CREDITS.md` names each source and licence.
+- `apps/app/Sources/PrayerCore/`: the pure core. The sun (`Sun.swift`), the methods and the calculation (`Method.swift`), Kemenag's published schedule (`Kemenag.swift`), the day types and the countdown (`Schedule.swift`), the alert plan, `AlertBook` and `nextWake` (`Alerts.swift`), the settings and the menubar title (`Display.swift`), and every word in English, French and Arabic (`Strings.swift`). Time always comes in as an argument.
+- `apps/app/Sources/PrayerTime/`: the app. `App.swift` holds the status item, the menu and the one timer: each tick reads the clock once, redraws the title only if it changed, fires due alerts and sets the timer to `nextWake`. It wakes every second only while a seconds countdown is on a lit screen. `Schedules.swift` serves Kemenag's month from `~/Library/Caches/prayertime` or fetches it once. `Sounds.swift` plays the adhan and the dua and pauses Music or Spotify. `Locator.swift` turns Location Services or a city name into a place. `SettingsWindow.swift` is built on first open only. On its first run the app adds itself to Login Items, and the menu's "Start at Login" toggles that.
+- `apps/app/assets/sounds/`: the adhan, Fajr adhan and dua recordings. `apps/app/assets/sounds/CREDITS.md` names each source and licence.
 - `FEATURE_GAPS.md` lists features the app may add later. Tick one off when it ships.
-- `Sources/PrayerTime/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel, the credit line "Made by arianjinx · arianpradana.me", and the status item's place in the menubar: each app saves its icon under its app id, and on its first run takes a spot from one left-to-right list (Dimmer, EyeBreak, PrayerTime, BatteryBar), so the icons come back in that order after every login. Change it only as part of changing that standard, in every app at once. Never set the status item's `isVisible` to false: that deletes its saved spot.
+- `apps/app/Sources/PrayerTime/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel, the credit line "Made by arianjinx · arianpradana.me", and the status item's place in the menubar: each app saves its icon under its app id, and on its first run takes a spot from one left-to-right list (Dimmer, EyeBreak, PrayerTime, BatteryBar), so the icons come back in that order after every login. Change it only as part of changing that standard, in every app at once. Never set the status item's `isVisible` to false: that deletes its saved spot.
 
 ## Commands
 
 - Gate: `scripts/verify.sh`, the Swift tests, the release build, the alerts model and the leak checks, in about 30 s. Off a Mac, `VERIFY_SKIP_APP=1 scripts/verify.sh` skips the Swift parts.
 - Score: `scripts/score`.
-- Test: `swift test`
-- Run: `swift run PrayerTime`. `-trace YES` logs every drawn title to stderr.
+- Test: `bun run test`, which runs `swift test` in `apps/app`
+- Run: `bun run start`, which runs `swift run PrayerTime` in `apps/app`. `-trace YES` logs every drawn title to stderr.
 - Drive the real app and read what it drew: `scripts/drive '<settings json>'`, by the `verify` skill.
 - Model-check the alert rules: `verification/alerts/check`, by the `alerts` skill.
 - Speed and memory against the floor: `scripts/bench`, about 7 minutes.
@@ -39,7 +39,7 @@ GOAL.md is this repo's goal, a ladder of rungs measured against Kemenag RI's pub
 
 > /poteto-mode Hillclimb. The metric is the lowest rung in GOAL.md below its frontier, as `scripts/score` prints it, and the gate is `scripts/verify.sh`. Stop when every rung reaches its frontier.
 
-- Never edit `scripts/score`, `scripts/meter/` or `scripts/bench` to raise a number. Never silence a check or weaken a test.
+- Never edit `scripts/score`, `apps/app/Sources/Meter/` or `scripts/bench` to raise a number. Never silence a check or weaken a test.
 - The stack rules this repo keeps are `build/stack.md` in arianjinx-mode.
 
 ## Rules

@@ -5,8 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 r0=no
 scripts/verify.sh >/dev/null 2>&1 && r0=yes
-swift build -c release --arch arm64 >/dev/null
-bin=$(swift build -c release --arch arm64 --show-bin-path)
+swift build --package-path apps/app -c release --arch arm64 >/dev/null
+bin=$(swift build --package-path apps/app -c release --arch arm64 --show-bin-path)
 packages=$(grep -c '"identity"' Package.resolved 2>/dev/null || true)
-R0=$r0 COMMIT=$(git rev-parse --short HEAD) "$bin/Meter" "$bin/PrayerTime" Tests/PrayerCoreTests/fixtures |
+R0=$r0 COMMIT=$(git rev-parse --short HEAD) "$bin/Meter" "$bin/PrayerTime" apps/app/Tests/PrayerCoreTests/fixtures |
   sed "s/}\$/,\"R3\":{\"packages\":${packages:-0},\"flagged\":0}}/"

@@ -1,0 +1,21 @@
+{
+  "name": "prayertime",
+  "version": "0.2.0",
+  "author": "arianjinx (https://arianpradana.me)",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "start": "bun run --cwd apps/app start",
+    "test": "bun --filter '*' test",
+    "check": "scripts/verify.sh",
+    "score": "scripts/score",
+    "bundle": "scripts/bundle.sh",
+    "install:app": "scripts/bundle.sh --install",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "trustedDependencies": []
+}

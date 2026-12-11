@@ -18,14 +18,14 @@ It builds the release binary if it is missing, starts it, waits, stops it and pr
 ## Doctor
 
 ```sh
-swift build -c release --arch arm64 --product PrayerTime && scripts/drive '{}' 2
+swift build --package-path apps/app -c release --arch arm64 --product PrayerTime && scripts/drive '{}' 2
 ```
 
 Healthy output is two or more lines, each a second apart, with a title such as `Fajr -8:10:46`. No lines at all means the app crashed before drawing. Run the binary bare to see why.
 
 ## Drive
 
-Settings fields, from `Sources/PrayerCore/Display.swift`, `Method.swift` and `Alerts.swift`:
+Settings fields, from `apps/app/Sources/PrayerCore/Display.swift`, `Method.swift` and `Alerts.swift`:
 
 - `display`: `{"showIcon": bool, "name": "full|letter|hidden", "value": "countdown|time"}`
 - `place`: `{"name", "latitude", "longitude", "elevation", "timeZoneID", "countryCode", "kemenagID"}`. Leave it out for Kota Malang.

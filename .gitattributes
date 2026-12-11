@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.icns binary
 *.car binary
-Tests/PrayerCoreTests/fixtures/** -text
+apps/app/Tests/PrayerCoreTests/fixtures/** -text
 *.m4a binary
+bun.lock -diff

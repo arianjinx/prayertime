@@ -10,7 +10,7 @@ let package = Package(
       name: "PrayerTime",
       dependencies: ["PrayerCore"],
       swiftSettings: [.defaultIsolation(MainActor.self)]),
-    .executableTarget(name: "Meter", dependencies: ["PrayerCore"], path: "scripts/meter"),
+    .executableTarget(name: "Meter", dependencies: ["PrayerCore"]),
     .testTarget(name: "PrayerCoreTests", dependencies: ["PrayerCore"], resources: [.copy("fixtures")]),
   ]
 )

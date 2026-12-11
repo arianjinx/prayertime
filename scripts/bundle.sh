@@ -8,13 +8,13 @@ name="PrayerTime"
 app="dist/$name.app"
 version="0.2.0"
 
-swift build -c release --arch arm64 --product "$name" >/dev/null
-bin=$(swift build -c release --arch arm64 --show-bin-path)/$name
+swift build --package-path apps/app -c release --arch arm64 --product "$name" >/dev/null
+bin=$(swift build --package-path apps/app -c release --arch arm64 --show-bin-path)/$name
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/sounds"
-cp assets/Assets.car assets/AppIcon.icns "$app/Contents/Resources/"
-cp assets/sounds/*.m4a "$app/Contents/Resources/sounds/"
+cp apps/app/assets/Assets.car apps/app/assets/AppIcon.icns "$app/Contents/Resources/"
+cp apps/app/assets/sounds/*.m4a "$app/Contents/Resources/sounds/"
 cp "$bin" "$app/Contents/MacOS/$name"
 strip -x "$app/Contents/MacOS/$name"
 

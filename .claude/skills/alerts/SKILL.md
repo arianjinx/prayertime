@@ -1,6 +1,6 @@
 ---
 name: alerts
-description: Model-check when PrayerTime's adhan, notifications and reminders sound, with TLA+ and TLC. Use before and after any change to Sources/PrayerCore/Alerts.swift, or to the tick, sleep, wake, clock-change or settings paths in Sources/PrayerTime/App.swift.
+description: Model-check when PrayerTime's adhan, notifications and reminders sound, with TLA+ and TLC. Use before and after any change to apps/app/Sources/PrayerCore/Alerts.swift, or to the tick, sleep, wake, clock-change or settings paths in apps/app/Sources/PrayerTime/App.swift.
 ---
 
 # Alerts model
@@ -33,7 +33,7 @@ In every reachable state with two alerts, a window of 2 steps, a retention of 5,
 
 | Model | Code |
 | --- | --- |
-| `Tick` | `AlertBook.take` and `nextWake` in `Sources/PrayerCore/Alerts.swift`; `Controller.tick()` in `Sources/PrayerTime/App.swift` |
+| `Tick` | `AlertBook.take` and `nextWake` in `apps/app/Sources/PrayerCore/Alerts.swift`; `Controller.tick()` in `apps/app/Sources/PrayerTime/App.swift` |
 | `armed` | `AlertBook.armed` |
 | `fired`, `Retention` | `AlertBook.fired`, `AlertBook.retention` |
 | `Window` | `AlertBook.window` |
@@ -57,7 +57,7 @@ Read the trace with the pstack `/statechart` skill. It tells the shortest path t
 
 The model does not check:
 
-- Prayer times themselves. `Tests/PrayerCoreTests` checks those against Kemenag.
+- Prayer times themselves. `apps/app/Tests/PrayerCoreTests` checks those against Kemenag.
 - Audio playback and music pausing in `Sounds.swift`.
 - The notification centre's delivery.
 - More than two alerts, or bounds larger than those above.

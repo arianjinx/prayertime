@@ -13,12 +13,18 @@ grep -q '.agents/setup' .claude/settings.json && grep -q 'bash .agents/setup' .c
   exit 1
 }
 
+# Install: the frozen lockfile, offline, so bun.lock matches every package.json.
+bun install --frozen-lockfile --offline >/dev/null 2>&1 || {
+  echo "verify: bun install --frozen-lockfile --offline failed; run bash .agents/setup once online" >&2
+  exit 1
+}
+
 # The app builds only on a Mac. VERIFY_SKIP_APP=1 runs the rest in an orb or on Linux.
 if [ "${VERIFY_SKIP_APP:-}" = 1 ]; then
   echo "verify: app not built or tested (needs Mac)" >&2
 else
   log=$(mktemp)
-  if ! swift test >"$log" 2>&1 || ! grep -q "Test run with .* passed" "$log"; then
+  if ! swift test --package-path apps/app >"$log" 2>&1 || ! grep -q "Test run with .* passed" "$log"; then
     grep -E "✘|error:" "$log" | head -40 >&2
     rm -f "$log"
     echo "verify: swift test failed" >&2
@@ -26,7 +32,7 @@ else
   fi
   grep "Test run with" "$log"
   rm -f "$log"
-  swift build -c release --arch arm64 >/dev/null
+  swift build --package-path apps/app -c release --arch arm64 >/dev/null
 fi
 
 verification/alerts/check

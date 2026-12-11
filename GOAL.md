@@ -5,7 +5,7 @@ PrayerTime climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a 
 | Rung | Law | Name | Score | Baseline | Frontier |
 |---|---|---|---|---|---|
 | R0 | All three | Gate | `scripts/verify.sh` passes: Swift tests, the release build, the alerts model, and no secret, home path or agent identity leaks | yes | yes |
-| R1 | Never wrong | Offline times | Share of prayer times in `Tests/PrayerCoreTests/fixtures` that the offline calculation gets exactly right, to the minute | 90.2% (330 of 366) | 100%, as Kemenag's own schedule |
+| R1 | Never wrong | Offline times | Share of prayer times in `apps/app/Tests/PrayerCoreTests/fixtures` that the offline calculation gets exactly right, to the minute | 90.2% (330 of 366) | 100%, as Kemenag's own schedule |
 | R2 | Never wrong | Countdown | Share of ticks in a 6-second run of the real app that land within 50 ms after the second and show exactly the remaining time, rounded up | 100% (6 of 6, worst 5 ms late) | 100% |
 | R3 | Never leaks | Dependencies | Third-party packages with a known security hole | 0 flagged | 0 flagged |
 | R4 | Never slow | Memory | Physical footprint of the whole app, every process, by `scripts/bench`; lower is better | 26.7 MB in two processes | 12.3 MB, an empty status item |
@@ -30,11 +30,11 @@ Read them to know where to look. Never copy code. Every intended difference from
 
 ## Rules for climbing
 
-- `scripts/score`, `scripts/meter/` and `scripts/bench` are the meter. Never edit them to raise a number.
-- Fix R1 against the recorded Kemenag schedule in `Tests/PrayerCoreTests/fixtures`, not against a copy of this code. Find the cause in Kemenag's method first: Fajr at 20°, Isha at 18°, plus ihtiyat.
+- `scripts/score`, `apps/app/Sources/Meter/` and `scripts/bench` are the meter. Never edit them to raise a number.
+- Fix R1 against the recorded Kemenag schedule in `apps/app/Tests/PrayerCoreTests/fixtures`, not against a copy of this code. Find the cause in Kemenag's method first: Fajr at 20°, Isha at 18°, plus ihtiyat.
 - For R2, read the late line in `scripts/drive '{}' 6`. For R4 and R6, run `scripts/bench`, interleaved against the commit before, and profile with Instruments before you read code.
 - A change to `AlertBook`, `nextWake` or the tick paths runs `verification/alerts/check`, which the gate does.
-- `Tests/PrayerCoreTests/fixtures` is shared by every agent.
+- `apps/app/Tests/PrayerCoreTests/fixtures` is shared by every agent.
 - Run one copy of the installed app per machine: two copies fight over the cache. `scripts/drive` and `scripts/bench` are safe beside it.
 
 ## Out of scope
