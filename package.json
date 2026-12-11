@@ -4,6 +4,7 @@
   "author": "arianjinx (https://arianpradana.me)",
   "private": true,
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "build:host": "mkdir -p bin && swiftc -O host/*.swift -o bin/status-item",
     "start": "bun run build:host && bun src/main.ts",

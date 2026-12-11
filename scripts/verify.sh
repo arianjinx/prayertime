@@ -3,7 +3,20 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 trap 'echo "verify: RED. The failing check is printed above. Fix the code, never the check." >&2' ERR
 
-bun install --frozen-lockfile --silent
+bun install --frozen-lockfile --offline --silent || {
+  echo "verify: the offline install failed; run .agents/setup once online" >&2
+  exit 1
+}
+
+# Agent files: CLAUDE.md only points at AGENTS.md, and each harness runs .agents/setup.
+[ -f CLAUDE.md ] && [ ! -L CLAUDE.md ] && [ "$(cat CLAUDE.md)" = "@AGENTS.md" ] || {
+  echo "verify: CLAUDE.md must be a regular file holding only the line @AGENTS.md" >&2
+  exit 1
+}
+grep -q '.agents/setup' .claude/settings.json && grep -q 'bash .agents/setup' .cursor/environment.json || {
+  echo "verify: .claude/settings.json and .cursor/environment.json must run .agents/setup" >&2
+  exit 1
+}
 
 # Installs: exact versions, a 3-day cooldown and a declared trustedDependencies (build/deps.md in arianjinx-mode).
 bun -e '
