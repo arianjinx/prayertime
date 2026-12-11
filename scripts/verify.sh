@@ -29,6 +29,7 @@ else
   swift build -c release --arch arm64 >/dev/null
 fi
 
+verification/alerts/check
 
 # Privacy: no tracked file names this computer or its home folder.
 privacy=(-e "$HOME/")

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Model-checks the alert rules with TLC. Passes when the rules AlertBook uses (Arming = TRUE) hold in
+# every state, and the old rule without arming still breaks NoSurprise, so the check can still fail.
+set -euo pipefail
+cd "$(dirname "$0")"
+version=1.7.4
+jar="${TLA2TOOLS_JAR:-$HOME/.cache/tlaplus/v$version/tla2tools.jar}"
+if [ ! -f "$jar" ]; then
+  mkdir -p "$(dirname "$jar")"
+  curl -fsSL -o "$jar" "https://github.com/tlaplus/tlaplus/releases/download/v$version/tla2tools.jar"
+fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp Alerts.tla MCAlerts.tla MCAlerts.cfg MCAlertsNoArming.cfg "$work/"
+tlc() { (cd "$work" && java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers auto -deadlock -metadir "$work/states-$1" -config "$1" MCAlerts.tla); }
+
+if ! tlc MCAlerts.cfg >"$work/pass.txt" 2>&1 || ! grep -q "No error has been found" "$work/pass.txt"; then
+  cat "$work/pass.txt" >&2
+  echo "alerts: a rule broke; read the trace above with /statechart" >&2
+  exit 1
+fi
+tlc MCAlertsNoArming.cfg >"$work/fail.txt" 2>&1 || true
+if ! grep -q "NoSurpriseAction is violated" "$work/fail.txt"; then
+  cat "$work/fail.txt" >&2
+  echo "alerts: the model without arming no longer breaks NoSurprise, so it can no longer catch that bug" >&2
+  exit 1
+fi
+echo "alerts: $(grep -o '[0-9]* distinct states found' "$work/pass.txt" | tail -1), every rule holds"
