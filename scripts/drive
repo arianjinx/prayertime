@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Starts the built PrayerTime with the given settings JSON for some seconds and prints what it drew.
+# Usage: scripts/drive '<settings json>' [seconds] [evidence file]. Uses its own defaults domain
+# argument, so the installed app's saved settings are never read or written.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+json=${1:-'{}'}; seconds=${2:-3}; out=${3:-.amp/in/evidence/drive-$(date +%H%M%S).txt}
+mkdir -p "$(dirname "$out")"
+bin=$(swift build -c release --arch arm64 --show-bin-path)/PrayerTime
+[ -x "$bin" ] || swift build -c release --arch arm64 --product PrayerTime >/dev/null
+hex=$(printf '%s' "$json" | xxd -p | tr -d '\n')
+"$bin" -loginItemConfigured YES -trace YES -settings "<$hex>" 2>"$out" &
+pid=$!
+sleep "$seconds"
+kill "$pid" 2>/dev/null || true
+wait "$pid" 2>/dev/null || true
+echo "settings: $json" >>"$out"
+cat "$out"
