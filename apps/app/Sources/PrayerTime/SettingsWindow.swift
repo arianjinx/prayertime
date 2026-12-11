@@ -37,25 +37,33 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   func locationFailed() { statusLabel.stringValue = s[.locationDenied] }
 
-  /// Rebuilds every tab, for a change of language.
+  /// Rebuilds every pane, for a change of language. Each pane is a toolbar button, as in Apple's own
+  /// Settings windows, and ends with the credit line; all share the widest pane's width. Right-to-left
+  /// languages read the toolbar from the right, so General sits rightmost.
   private func build() {
     actions = [:]
-    window.title = "PrayerTime \(s[.settings].replacingOccurrences(of: "…", with: ""))"
-    let tabs = NSTabView()
-    for (key, view) in [(Strings.Key.general, general()), (.location, location()), (.calculation, calculation()), (.notifications, notifications()), (.advanced, advanced())] {
-      let tab = NSTabViewItem()
-      tab.label = s[key]
-      tab.view = pad(view)
-      tabs.addTabViewItem(tab)
+    let direction: NSUserInterfaceLayoutDirection = s.language.isRightToLeft ? .rightToLeft : .leftToRight
+    let forms: [(Strings.Key, String, NSView)] = [
+      (.general, "gearshape", general()), (.location, "location", location()), (.calculation, "sun.horizon", calculation()),
+      (.notifications, "bell.badge", notifications()), (.advanced, "gearshape.2", advanced()),
+    ]
+    let width = forms.map { $0.2.fittingSize.width }.max()! + 2 * Self.margin
+    let tabs = Panes()
+    tabs.tabStyle = .toolbar
+    for (key, symbol, form) in s.language.isRightToLeft ? forms.reversed() : forms {
+      let page = NSViewController()
+      page.view = pane(form, direction)
+      page.view.widthAnchor.constraint(equalToConstant: width).isActive = true
+      let item = NSTabViewItem(viewController: page)
+      item.identifier = symbol
+      item.label = s[key]
+      item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: s[key])
+      tabs.addTabViewItem(item)
     }
-    let content = NSStackView(views: [tabs, Signature.shared.creditButton()])
-    content.orientation = .vertical
-    content.spacing = 12
-    content.edgeInsets = NSEdgeInsets(top: 12, left: 16, bottom: 16, right: 16)
-    content.userInterfaceLayoutDirection = s.language.isRightToLeft ? .rightToLeft : .leftToRight
-    tabs.widthAnchor.constraint(greaterThanOrEqualToConstant: 500).isActive = true
-    window.contentView = content
-    window.setContentSize(content.fittingSize)
+    tabs.selectedTabViewItemIndex = tabs.tabViewItems.firstIndex { $0.identifier as? String == UserDefaults.standard.string(forKey: Panes.key) } ?? (s.language.isRightToLeft ? forms.count - 1 : 0)
+    window.toolbarStyle = .preference
+    window.contentViewController = tabs
+    tabs.fit()
   }
 
   private var settings: Settings {
@@ -283,16 +291,51 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private func grid(_ rows: [[NSView]]) -> NSView {
     let g = NSGridView(views: rows)
     g.column(at: 0).xPlacement = .trailing
-    g.rowSpacing = 10
-    g.columnSpacing = 10
+    g.column(at: 1).xPlacement = .leading
+    g.rowAlignment = .firstBaseline
+    g.rowSpacing = 12
+    g.columnSpacing = 8
     return g
   }
 
-  private func pad(_ view: NSView) -> NSView {
-    let stack = NSStackView(views: [view])
+  private static let margin: CGFloat = 32
+
+  /// The form centred over the credit line, laid out in the language's direction. AppKit views do not
+  /// inherit a direction, so every view gets it.
+  private func pane(_ form: NSView, _ direction: NSUserInterfaceLayoutDirection) -> NSView {
+    let stack = NSStackView(views: [form, Signature.shared.creditButton()])
     stack.orientation = .vertical
-    stack.alignment = .leading
-    stack.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
+    stack.alignment = .centerX
+    stack.spacing = 24
+    stack.edgeInsets = NSEdgeInsets(top: 20, left: Self.margin, bottom: 14, right: Self.margin)
+    func orient(_ v: NSView) {
+      v.userInterfaceLayoutDirection = direction
+      if let text = v as? NSTextField, text.alignment == .natural { text.alignment = direction == .rightToLeft ? .right : .left }
+      v.subviews.forEach(orient)
+    }
+    orient(stack)
     return stack
+  }
+}
+
+/// Resizes the window to each pane and keeps its top edge still, so the credit line always sits under
+/// the pane's last row. Remembers the last pane for the next open.
+private final class Panes: NSTabViewController {
+  static let key = "settingsPane"
+
+  override func tabView(_ tabView: NSTabView, didSelect item: NSTabViewItem?) {
+    super.tabView(tabView, didSelect: item)
+    UserDefaults.standard.set(item?.identifier, forKey: Self.key)
+    fit()
+  }
+
+  func fit() {
+    guard let window = view.window else { return }
+    let item = tabViewItems[selectedTabViewItemIndex]
+    window.title = item.label
+    guard let pane = item.view else { return }
+    let size = window.frameRect(forContentRect: NSRect(origin: .zero, size: pane.fittingSize)).size
+    let frame = NSRect(x: window.frame.minX, y: window.frame.maxY - size.height, width: size.width, height: size.height)
+    window.setFrame(frame, display: true, animate: window.isVisible)
   }
 }
