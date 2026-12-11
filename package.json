@@ -1,0 +1,18 @@
+{
+  "name": "desktop-prayer-time",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:host": "mkdir -p bin && swiftc -O host/StatusItem.swift -o bin/status-item",
+    "start": "bun run build:host && bun src/main.ts",
+    "check": "tsc --noEmit && bun test"
+  },
+  "dependencies": {
+    "adhan": "4.4.6",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "7.0.2"
+  }
+}
