@@ -1,5 +1,6 @@
 // Dumb menubar host: reads one JSON frame per line on stdin and draws it. All logic lives in TypeScript.
 import AppKit
+import ServiceManagement
 
 struct Row: Decodable { let name: String; let time: String; let next: Bool }
 struct Header: Decodable { let day: String; let month: String; let year: String }
@@ -48,14 +49,64 @@ final class Host: NSObject, NSMenuDelegate {
     }
     menu.addItem(.separator())
     menu.addItem(withTitle: f.footer, action: nil, keyEquivalent: "")
+    if LoginItem.available {
+      let login = NSMenuItem(title: "Start at Login", action: #selector(toggleLogin), keyEquivalent: "")
+      login.target = self
+      login.state = LoginItem.enabled ? .on : .off
+      menu.addItem(login)
+    }
     let quit = NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     menu.addItem(quit)
   }
+
+  @objc func toggleLogin() { LoginItem.set(!LoginItem.enabled) }
+}
+
+// Only the packaged app can be a login item; a bare binary from `bun run start` has no bundle id.
+enum LoginItem {
+  static let available = Bundle.main.bundleIdentifier != nil
+  static var enabled: Bool { SMAppService.mainApp.status == .enabled }
+
+  static func set(_ on: Bool) {
+    do { try on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() } catch {
+      FileHandle.standardError.write(Data("login item: \(error)\n".utf8))
+    }
+  }
+
+  // Turn it on the first time the app runs; after that the menu toggle decides.
+  static func enableOnFirstRun() {
+    let key = "loginItemConfigured"
+    guard available, !UserDefaults.standard.bool(forKey: key) else { return }
+    set(true)
+    UserDefaults.standard.set(true, forKey: key)
+  }
+}
+
+// In the app bundle the host is the parent: it starts the bundled core and reads its frames
+// on stdin. Run bare, the core is the parent and already writes to our stdin.
+func startCore() -> Process? {
+  guard let core = Bundle.main.url(forAuxiliaryExecutable: "prayer-core") else { return nil }
+  let proc = Process()
+  let pipe = Pipe()
+  proc.executableURL = core
+  proc.environment = ProcessInfo.processInfo.environment.merging(["STATUS_ITEM_HOST": "-"]) { $1 }
+  proc.standardOutput = pipe
+  do { try proc.run() } catch {
+    FileHandle.standardError.write(Data("core: \(error)\n".utf8))
+    exit(1)
+  }
+  dup2(pipe.fileHandleForReading.fileDescriptor, STDIN_FILENO)
+  return proc
 }
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 let host = Host()
+let core = startCore()
+NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in
+  core?.terminate()
+}
+LoginItem.enableOnFirstRun()
 
 Thread.detachNewThread {
   let decoder = JSONDecoder()

@@ -4,11 +4,13 @@ A macOS menubar timer for the next prayer. TypeScript on Bun with Effect does al
 
 - `src/schedule.ts`: pure core. Prayer times, next prayer, countdown. Time comes in as an argument.
 - `src/kemenag.ts`: the official Kemenag schedule, cached per month in `~/Library/Caches/desktop-prayer-time`.
-- `src/main.ts`: the shell. It ticks on each wall-clock second. `TRACE=1` logs every frame. `STATUS_ITEM_HOST=cat` runs it without the Swift host.
+- `src/main.ts`: the shell. It ticks on each wall-clock second. `TRACE=1` logs every frame. `STATUS_ITEM_HOST=cat` runs it without the Swift host. `STATUS_ITEM_HOST=-` writes frames to stdout.
+- The packaged app turns the roles around: the Swift host is the app's main binary and starts the compiled core (`Contents/MacOS/prayer-core`) with `STATUS_ITEM_HOST=-`. On its first run it adds itself to Login Items, and the menu's "Start at Login" toggles that.
 
 ## Commands
 
 - Run: `bun run start` (builds the Swift host, then starts the app)
+- Package: `bun run bundle` builds `dist/Prayer Time.app`. `bun run install:app` also copies it to /Applications and starts it.
 - Type check: `bunx tsc --noEmit`
 - Test: `bun test`
 - Gate, all of the above plus the leak checks: `scripts/verify.sh`

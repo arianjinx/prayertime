@@ -4,3 +4,4 @@ bin
 /decision.tsv
 /todo.md
 /.audit/
+dist

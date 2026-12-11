@@ -1,11 +1,14 @@
 {
   "name": "desktop-prayer-time",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build:host": "mkdir -p bin && swiftc -O host/StatusItem.swift -o bin/status-item",
     "start": "bun run build:host && bun src/main.ts",
-    "check": "scripts/verify.sh"
+    "check": "scripts/verify.sh",
+    "bundle": "scripts/bundle.sh",
+    "install:app": "scripts/bundle.sh --install"
   },
   "dependencies": {
     "adhan": "4.4.6",
