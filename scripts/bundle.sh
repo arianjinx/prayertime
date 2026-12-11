@@ -10,7 +10,7 @@ version=$(bun -e 'console.log((await Bun.file("package.json").json()).version ??
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
-swiftc -O host/StatusItem.swift -o "$app/Contents/MacOS/status-item"
+swiftc -O host/*.swift -o "$app/Contents/MacOS/status-item"
 bun build --compile --minify src/main.ts --outfile "$app/Contents/MacOS/prayer-core" >/dev/null
 
 cat >"$app/Contents/Info.plist" <<PLIST
@@ -20,13 +20,15 @@ cat >"$app/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleName</key><string>$name</string>
   <key>CFBundleDisplayName</key><string>$name</string>
-  <key>CFBundleIdentifier</key><string>app.prayertime</string>
+  <key>CFBundleIdentifier</key><string>me.arianpradana.prayertime</string>
   <key>CFBundleExecutable</key><string>status-item</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
-  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
+  <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Arian Pradana · arianpradana.me</string>
 </dict>
 </plist>
 PLIST

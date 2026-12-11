@@ -1,10 +1,11 @@
 {
   "name": "prayertime",
   "version": "0.1.0",
+  "author": "arianjinx (https://arianpradana.me)",
   "private": true,
   "type": "module",
   "scripts": {
-    "build:host": "mkdir -p bin && swiftc -O host/StatusItem.swift -o bin/status-item",
+    "build:host": "mkdir -p bin && swiftc -O host/*.swift -o bin/status-item",
     "start": "bun run build:host && bun src/main.ts",
     "check": "scripts/verify.sh",
     "bundle": "scripts/bundle.sh",

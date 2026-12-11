@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 
 bunx tsc --noEmit
 bun test
-swiftc -typecheck host/StatusItem.swift
+swiftc -typecheck host/*.swift
 
 # Privacy: no tracked file names this computer or its home folder.
 privacy=(-e "$HOME/")
