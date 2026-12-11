@@ -1,4 +1,4 @@
-import { Clock, Effect } from "effect"
+import { Clock, Effect, Runtime } from "effect"
 import { kemenagMonth } from "./kemenag.ts"
 import {
   addDays,
@@ -55,14 +55,26 @@ const render = (now: Date, days: ReadonlyArray<DaySchedule>) => {
 }
 
 // STATUS_ITEM_HOST swaps the Swift host, e.g. `cat` to run headless in scripts/score.
-const host = Bun.spawn([process.env.STATUS_ITEM_HOST ?? `${import.meta.dir}/../bin/status-item`], { stdin: "pipe", stdout: "inherit", stderr: "inherit" })
-host.exited.then((code) => process.exit(code))
+// `-` writes frames to stdout: the packaged app's host is the parent and reads them.
+const hostPath = process.env.STATUS_ITEM_HOST ?? `${import.meta.dir}/../bin/status-item`
+const writeLine = hostPath === "-" ? writeStdout() : spawnHost(hostPath)
 
-const send = (msg: unknown) =>
-  Effect.sync(() => {
-    host.stdin.write(`${JSON.stringify(msg)}\n`)
+function writeStdout() {
+  // A closed pipe means the host is gone, so the core goes too.
+  process.stdout.on("error", () => process.exit(0))
+  return (line: string) => void process.stdout.write(line)
+}
+
+function spawnHost(path: string) {
+  const host = Bun.spawn([path], { stdin: "pipe", stdout: "inherit", stderr: "inherit" })
+  host.exited.then((code) => process.exit(code))
+  return (line: string) => {
+    host.stdin.write(line)
     host.stdin.flush()
-  })
+  }
+}
+
+const send = (msg: unknown) => Effect.sync(() => writeLine(`${JSON.stringify(msg)}\n`))
 
 const program = Effect.gen(function* () {
   let loadedFor = ""
@@ -86,4 +98,8 @@ const program = Effect.gen(function* () {
   }
 })
 
-Effect.runFork(program)
+// runMain logs a crash and exits with its code, so a dead core never leaves a frozen menubar.
+const runMain = Runtime.makeRunMain(({ fiber, teardown }) =>
+  fiber.addObserver((exit) => teardown(exit, (code) => process.exit(code))),
+)
+runMain(program)
