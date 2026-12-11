@@ -1,18 +1,19 @@
 # Goal: a menubar prayer timer that is never a minute wrong and never a second late
 
-PrayerTime climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a number that only goes up, measured by `scripts/score` against Kemenag RI's published schedule. A rung counts only when `scripts/verify.sh` passes on the same commit.
+PrayerTime climbs a ladder, one slice at a time, as `LOOP.md` says. Each rung has a number that only goes up, measured by `scripts/score` against Kemenag RI's published schedule. A rung counts only when `scripts/verify.sh` passes on the same commit.
 
-| Rung | Law | Name | Score (higher is better) | Baseline | Frontier |
+| Rung | Name | Law | Score (higher is better) | Baseline | Frontier |
 |---|---|---|---|---|---|
-| R0 | All three | Gate | `scripts/verify.sh` passes: types, tests, Swift type check, and no secret, home path or agent identity leaks | yes | yes |
-| R1 | Never wrong | Offline times | Share of prayer times in `test/fixtures` that the offline calculation gets exactly right, to the minute | 90.2% (330 of 366) | 100%, as Kemenag's own schedule |
-| R2 | Never wrong | Countdown | Share of ticks in a 6-second headless run that land within 50 ms after the second and show exactly the remaining time, rounded up | 100% (6 of 6, worst 5 ms late) | 100% |
-| R3 | Never leaks | Dependencies | Packages with no known security hole, from `scripts/score --online` | every one (0 flagged) | every one |
-| R4 | Never slow | Memory | Shell memory (RSS) after startup, lower is better | 54.6 MB | not set yet |
+| R0 | Gate | All three | `scripts/verify.sh` passes: types, tests, Swift type check, and no secret, home path or agent identity leaks | yes | yes |
+| R1 | Offline times | Never wrong | Share of prayer times in `test/fixtures` that the offline calculation gets exactly right, to the minute | 90.2% (330 of 366) | 100%, as Kemenag's own schedule |
+| R2 | Countdown | Never wrong | Share of ticks in a 6-second headless run that land within 50 ms after the second and show exactly the remaining time, rounded up | 100% (6 of 6, worst 5 ms late) | 100% |
+| R3 | Dependencies | Never leaks | Packages with no known security hole, from `scripts/score --online` | every one (0 flagged) | every one |
+| R4 | Memory | Never slow | Shell memory (RSS) after startup, lower is better | 54.6 MB | not set yet |
+| R5 | Taste | All three | The owner's yes on how the menubar icon, its countdown and the menu look | manual | the owner's yes |
 
 Every rung serves one of three laws: the code is never wrong, never leaks, and is never slow. Framework, language, architecture and infrastructure are free choices made for those laws. Change any of them when it moves a rung and no law breaks.
 
-Climb in order: a rung above an unmet one does not count. Leak rungs start after every correctness rung reaches its frontier, and speed rungs after every leak rung.
+Climb in order: a rung above an unmet one does not count. Leak rungs start after every correctness rung reaches its frontier, and speed rungs after every leak rung. Taste comes last, and only the owner's yes moves it.
 
 Baseline measured at commit 58e2dd5 on 11 December 2026.
 

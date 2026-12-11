@@ -7,6 +7,7 @@
   "scripts": {
     "build:host": "mkdir -p bin && swiftc -O host/*.swift -o bin/status-item",
     "start": "bun run build:host && bun src/main.ts",
+    "prepare": "git config core.hooksPath .githooks || true",
     "check": "scripts/verify.sh",
     "bundle": "scripts/bundle.sh",
     "install:app": "scripts/bundle.sh --install"
@@ -15,6 +16,7 @@
     "adhan": "4.4.6",
     "effect": "4.2.1"
   },
+  "trustedDependencies": [],
   "devDependencies": {
     "@types/bun": "1.4.5",
     "typescript": "7.0.2"

@@ -1,7 +1,13 @@
 node_modules
 bin
+dist
+.env
+.env.*
+.dev.vars
+.DS_Store
+.claude/settings.local.json
+.claude/worktrees/
 /decisions.tsv
 /decision.tsv
 /todo.md
 /.audit/
-dist

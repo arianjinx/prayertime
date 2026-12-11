@@ -2,6 +2,23 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+bun install --frozen-lockfile --silent
+
+# Installs: exact versions, a 3-day cooldown and a declared trustedDependencies (STACK.md "Dependency safety").
+bun -e '
+const pkg = await Bun.file("package.json").json()
+const toml = await Bun.file("bunfig.toml").text()
+const age = Number(toml.match(/^minimumReleaseAge\s*=\s*(\d+)/m)?.[1] ?? 0)
+const loose = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).filter(([, v]) => !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(v))
+const fails = [
+  ...loose.map(([name, v]) => `package.json pins ${name} to ${v}, not an exact version`),
+  ...(/^exact\s*=\s*true/m.test(toml) ? [] : ["bunfig.toml does not set exact = true"]),
+  ...(age >= 259200 ? [] : [`bunfig.toml waits ${age} seconds for a new release, less than 3 days`]),
+  ...(Array.isArray(pkg.trustedDependencies) ? [] : ["package.json declares no trustedDependencies"]),
+]
+for (const f of fails) console.error(`verify: ${f} (STACK.md "Dependency safety")`)
+process.exit(fails.length ? 1 : 0)'
+
 bunx tsc --noEmit
 bun test
 swiftc -typecheck host/*.swift
