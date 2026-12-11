@@ -1,6 +1,6 @@
-{"date":"2026-12-11","rung":"R0","score":"yes","commit":"9838e5d","accepted":true,"note":"baseline: scripts/verify.sh printed verify: green (tsc, bun test, swiftc -typecheck, privacy, agents, gitleaks)"}
-{"date":"2026-12-11","rung":"R1","score":"330/366","commit":"9838e5d","accepted":true,"note":"baseline: first fail 2026-06-02 sunrise, 1 min early against Kemenag"}
-{"date":"2026-12-11","rung":"R2","score":"6/6","worst_late_ms":5,"commit":"9838e5d","accepted":true,"note":"baseline: 6-second headless run"}
-{"date":"2026-12-11","rung":"R3","score":"0 flagged","commit":"9838e5d","accepted":true,"note":"baseline: bun audit through scripts/score --online"}
-{"date":"2026-12-11","rung":"R4","score":"55.5 MB","commit":"9838e5d","accepted":true,"note":"baseline: one run, not the interleaved method; 54.6 MB at the scaffold"}
-{"date":"2026-12-11","rung":"R5","score":"manual","commit":"9838e5d","accepted":true,"note":"baseline: waits for the owner's yes"}
+{"date":"2026-12-11","rung":"R0","score":"yes","commit":"cb9de44","accepted":true,"note":"baseline: scripts/verify.sh printed verify: green (tsc, bun test, swiftc -typecheck, privacy, agents, gitleaks)"}
+{"date":"2026-12-11","rung":"R1","score":"330/366","commit":"cb9de44","accepted":true,"note":"baseline: first fail 2026-06-02 sunrise, 1 min early against Kemenag"}
+{"date":"2026-12-11","rung":"R2","score":"6/6","worst_late_ms":5,"commit":"cb9de44","accepted":true,"note":"baseline: 6-second headless run"}
+{"date":"2026-12-11","rung":"R3","score":"0 flagged","commit":"cb9de44","accepted":true,"note":"baseline: bun audit through scripts/score --online"}
+{"date":"2026-12-11","rung":"R4","score":"55.5 MB","commit":"cb9de44","accepted":true,"note":"baseline: one run, not the interleaved method; 54.6 MB at the scaffold"}
+{"date":"2026-12-11","rung":"R5","score":"manual","commit":"cb9de44","accepted":true,"note":"baseline: waits for the owner's yes"}
