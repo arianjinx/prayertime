@@ -6,6 +6,7 @@ A macOS menubar timer for the next prayer. TypeScript on Bun with Effect does al
 - `src/kemenag.ts`: the official Kemenag schedule, cached per month in `~/Library/Caches/prayertime`.
 - `src/main.ts`: the shell. It ticks on each wall-clock second. `TRACE=1` logs every frame. `STATUS_ITEM_HOST=cat` runs it without the Swift host. `STATUS_ITEM_HOST=-` writes frames to stdout.
 - The packaged app turns the roles around: the Swift host is the app's main binary and starts the compiled core (`Contents/MacOS/prayer-core`) with `STATUS_ITEM_HOST=-`. On its first run it adds itself to Login Items, and the menu's "Start at Login" toggles that.
+- `FEATURE_GAPS.md` lists features the app may add later. Tick one off when it ships.
 - `host/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel, the credit line "Made by arianjinx · arianpradana.me", and the status item's place in the menubar: each app saves its icon under its app id, and on its first run takes a spot from one left-to-right list (Dimmer, EyeBreak, PrayerTime, BatteryBar), so the icons come back in that order after every login. Change it only as part of changing that standard, in every app at once.
 
 ## Commands
