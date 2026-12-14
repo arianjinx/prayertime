@@ -45,9 +45,30 @@ cat >"$app/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+# The hardened runtime stops another process from loading code into the app, such as through
+# DYLD_INSERT_LIBRARIES. Under it, pausing Music or Spotify and reading Location Services each need an entitlement.
+entitlements=$(mktemp)
+cat >"$entitlements" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.automation.apple-events</key><true/>
+  <key>com.apple.security.personal-information.location</key><true/>
+</dict>
+</plist>
+PLIST
+
 # Ad-hoc signature. Enough for this Mac; another Mac needs a Developer ID and notarization.
-codesign --force --sign - "$app"
+codesign --force --options runtime --entitlements "$entitlements" --sign - "$app"
+rm -f "$entitlements"
 codesign --verify --strict "$app"
+grep -q '^CodeDirectory .*flags=.*runtime' <<<"$(codesign --display --verbose "$app" 2>&1)" \
+  || { echo "bundle: $app is not signed with the hardened runtime" >&2; exit 1; }
+granted=$(codesign --display --entitlements - "$app" 2>/dev/null)
+for e in com.apple.security.automation.apple-events com.apple.security.personal-information.location; do
+  grep -q "$e" <<<"$granted" || { echo "bundle: $app lacks the $e entitlement" >&2; exit 1; }
+done
 echo "built $app"
 
 if [ "${1:-}" = "--install" ]; then
