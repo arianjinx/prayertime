@@ -66,6 +66,16 @@ func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
     #expect(Kemenag.parseSearch(body, for: "Malang") == "1634")
     #expect(Kemenag.parseSearch(body, for: "Pemalang") == "1419")
   }
+
+  /// The id becomes a URL path and a cache file name, so only a plain number from the server is kept.
+  @Test func aCityIDThatIsNotANumberIsNeverUsed() {
+    let body = Data(#"{"status":true,"data":[{"id":"../../../Desktop/x","lokasi":"KOTA MALANG"},{"id":"1614","lokasi":"KAB. MALANG"}]}"#.utf8)
+    #expect(Kemenag.parseSearch(body, for: "Malang") == "1614")
+    var saved = Place.malang
+    saved.kemenagID = "../../../Desktop/x"
+    #expect(!Calculation().usesPublishedSchedule(at: saved))
+    #expect(Calculation().usesPublishedSchedule(at: .malang))
+  }
 }
 
 @Suite struct Calculating {

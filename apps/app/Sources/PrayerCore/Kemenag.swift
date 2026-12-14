@@ -15,6 +15,11 @@ public enum Kemenag {
     let data: [City]
   }
 
+  /// A city id is a plain number. It becomes a URL path and a cache file name, so nothing else is trusted.
+  public static func isCityID(_ id: String) -> Bool {
+    (1...6).contains(id.count) && id.allSatisfy { $0.isASCII && $0.isNumber }
+  }
+
   public static func monthURL(city: String, month: String) -> URL {
     URL(string: "https://api.myquran.com/v2/sholat/jadwal/\(city)/\(month.replacingOccurrences(of: "-", with: "/"))")!
   }
@@ -45,7 +50,7 @@ public enum Kemenag {
   public static func parseSearch(_ body: Data, for name: String) -> String? {
     guard let result = try? JSONDecoder().decode(Search.self, from: body), result.status else { return nil }
     let want = name.uppercased()
-    let ranked = result.data.sorted { a, b in
+    let ranked = result.data.filter { isCityID($0.id) }.sorted { a, b in
       func score(_ c: Search.City) -> Int {
         let bare = c.lokasi.replacingOccurrences(of: "KOTA ", with: "").replacingOccurrences(of: "KAB. ", with: "")
         return (bare == want ? 4 : 0) + (c.lokasi.hasPrefix("KOTA") ? 1 : 0)

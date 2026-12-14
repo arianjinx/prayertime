@@ -91,9 +91,10 @@ public struct Calculation: Codable, Equatable, Sendable {
 
   public func method(for place: Place) -> Method { method ?? Method.detect(countryCode: place.countryCode) }
 
-  /// Kemenag's own schedule is used as is only when nothing here asks for a different time.
+  /// Kemenag's own schedule is used as is only when nothing here asks for a different time, and only
+  /// for a well-formed city id, since a version before ids were checked may have saved any string.
   public func usesPublishedSchedule(at place: Place) -> Bool {
-    place.kemenagID != nil && method(for: place) == .kemenag && madhab == .shafii && fajrAngle == nil && ishaAngle == nil
+    place.kemenagID.map(Kemenag.isCityID) == true && method(for: place) == .kemenag && madhab == .shafii && fajrAngle == nil && ishaAngle == nil
   }
 }
 
