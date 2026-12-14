@@ -75,6 +75,8 @@ func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
     saved.kemenagID = "../../../Desktop/x"
     #expect(!Calculation().usesPublishedSchedule(at: saved))
     #expect(Calculation().usesPublishedSchedule(at: .malang))
+    #expect(Kemenag.searchURL("..").standardized.absoluteString.hasSuffix("/sholat/kota/cari/%2E%2E"))
+    #expect(Kemenag.searchURL("St. John's").absoluteString.hasSuffix("/cari/St%2E%20John's"))
   }
 }
 

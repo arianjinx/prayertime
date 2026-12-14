@@ -25,7 +25,8 @@ public enum Kemenag {
   }
 
   public static func searchURL(_ name: String) -> URL {
-    let q = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? name
+    // Dots are encoded too, so a name such as ".." stays one path segment and never climbs out of /cari/.
+    let q = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/."))) ?? name
     return URL(string: "https://api.myquran.com/v2/sholat/kota/cari/\(q)")!
   }
 
