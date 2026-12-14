@@ -7,17 +7,34 @@ bin="$HOME/.local/bin"
 mkdir -p "$bin"
 export PATH="$bin:$PATH"
 
+# Every download is checked against the SHA-256 its release published, so a swapped file never runs.
+# Bumping a version means replacing its hashes here from the release's checksum file.
 case "$(uname -s)-$(uname -m)" in
-  Darwin-arm64) leaks_os=darwin_arm64 ;;
-  Darwin-x86_64) leaks_os=darwin_x64 ;;
-  Linux-aarch64) leaks_os=linux_arm64 ;;
-  *) leaks_os=linux_x64 ;;
+  Darwin-arm64) leaks_os=darwin_arm64 leaks_sum=b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5
+    bun_os=darwin-aarch64 bun_sum=b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10 ;;
+  Darwin-x86_64) leaks_os=darwin_x64 leaks_sum=dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709
+    bun_os=darwin-x64 bun_sum=a4972e778cce4b6a194d7d289f326aa61576d71d80b7a53e9da2f3739566e5fd ;;
+  Linux-aarch64) leaks_os=linux_arm64 leaks_sum=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+    bun_os=linux-aarch64 bun_sum=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84 ;;
+  *) leaks_os=linux_x64 leaks_sum=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    bun_os=linux-x64 bun_sum=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb ;;
 esac
+
+# fetch <url> <sha256> <file>: downloads, then deletes the file and stops unless its hash matches.
+fetch() {
+  curl -fsSL -o "$3" "$1"
+  if [ "$(shasum -a 256 "$3" | cut -d' ' -f1)" != "$2" ]; then
+    rm -f "$3"
+    echo "setup: $1 does not match its pinned SHA-256; not installing it" >&2
+    exit 1
+  fi
+}
 
 leaks_version=8.30.1
 if [ "$(gitleaks version 2>/dev/null || true)" != "$leaks_version" ]; then
   tmp=$(mktemp -d)
-  curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v$leaks_version/gitleaks_${leaks_version}_$leaks_os.tar.gz" | tar xz -C "$tmp" gitleaks
+  fetch "https://github.com/gitleaks/gitleaks/releases/download/v$leaks_version/gitleaks_${leaks_version}_$leaks_os.tar.gz" "$leaks_sum" "$tmp/gitleaks.tar.gz"
+  tar xzf "$tmp/gitleaks.tar.gz" -C "$tmp" gitleaks
   install -m 755 "$tmp/gitleaks" "$bin/gitleaks"
   rm -rf "$tmp"
 fi
@@ -27,15 +44,22 @@ tla=1.7.4
 jar="$HOME/.cache/tlaplus/v$tla/tla2tools.jar"
 if [ ! -f "$jar" ]; then
   mkdir -p "$(dirname "$jar")"
-  curl -fsSL -o "$jar" "https://github.com/tlaplus/tlaplus/releases/download/v$tla/tla2tools.jar"
+  fetch "https://github.com/tlaplus/tlaplus/releases/download/v$tla/tla2tools.jar" 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88 "$jar"
 fi
 command -v java >/dev/null || echo "setup: install Java 17 or later for verification/alerts/check"
 echo "setup: TLC $tla"
 
-bun_version=$(sed -n 's/.*"packageManager": "bun@\([^"]*\)".*/\1/p' package.json)
+bun_version=1.4.5
+if [ "$(sed -n 's/.*"packageManager": "bun@\([^"]*\)".*/\1/p' package.json)" != "$bun_version" ]; then
+  echo "setup: package.json names another Bun; update bun_version and its hashes here" >&2
+  exit 1
+fi
 if [ "$(bun --version 2>/dev/null || true)" != "$bun_version" ]; then
-  curl -fsSL https://bun.sh/install | bash -s "bun-v$bun_version" >/dev/null
-  export PATH="$HOME/.bun/bin:$PATH"
+  tmp=$(mktemp -d)
+  fetch "https://github.com/oven-sh/bun/releases/download/bun-v$bun_version/bun-$bun_os.zip" "$bun_sum" "$tmp/bun.zip"
+  unzip -q "$tmp/bun.zip" -d "$tmp"
+  install -m 755 "$tmp/bun-$bun_os/bun" "$bin/bun"
+  rm -rf "$tmp"
 fi
 bun install --frozen-lockfile
 echo "setup: bun $(bun --version)"
