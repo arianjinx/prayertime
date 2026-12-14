@@ -65,4 +65,27 @@ fi
 gitleaks git --no-banner --redact .
 git diff HEAD | gitleaks stdin --no-banner --redact
 
+# Advisories: no package in a tracked lockfile has a known advisory in OSV.
+# It asks api.osv.dev on every run, so a new advisory fails an unchanged tree.
+if ! command -v osv-scanner >/dev/null; then
+  echo "verify: install osv-scanner (https://github.com/google/osv-scanner); run bash .agents/setup" >&2
+  exit 1
+fi
+locks=$(git ls-files -- '*bun.lock' '*package-lock.json' '*Package.resolved' '*Cargo.lock')
+osv_exit=0
+osv=$(osv-scanner scan source $(printf -- '--lockfile=%s ' $locks) 2>&1) || osv_exit=$?
+case $osv_exit in
+  0) ;;
+  1)
+    printf '%s\n' "$osv" >&2
+    echo "verify: a locked package has a known advisory in OSV; bump it, or accept it in an osv-scanner.toml next to its lockfile" >&2
+    exit 1
+    ;;
+  *)
+    printf '%s\n' "$osv" | grep -i error >&2 || true
+    echo "verify: osv-scanner could not check $(echo $locks); it needs api.osv.dev" >&2
+    exit 1
+    ;;
+esac
+
 echo "verify: green"

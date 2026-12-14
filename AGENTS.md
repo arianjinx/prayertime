@@ -9,7 +9,7 @@ A macOS menubar timer for the next prayer, with the adhan, notifications and a S
 
 ## Commands
 
-- Gate: `scripts/verify.sh`, the Swift tests, the release build, the alerts model and the leak checks, in about 30 s. Off a Mac, `VERIFY_SKIP_APP=1 scripts/verify.sh` skips the Swift parts.
+- Gate: `scripts/verify.sh`, the Swift tests, the release build, the alerts model, the leak checks and osv-scanner on every tracked lockfile (it needs api.osv.dev), in about 30 s. Off a Mac, `VERIFY_SKIP_APP=1 scripts/verify.sh` skips the Swift parts.
 - Score: `scripts/score`.
 - Test: `bun run test`, which runs `swift test` in `apps/app`
 - Run: `bun run start`, which runs `swift run PrayerTime` in `apps/app`. `-trace YES` logs every drawn title to stderr.
@@ -21,7 +21,7 @@ A macOS menubar timer for the next prayer, with the adhan, notifications and a S
 
 ## Where work runs
 
-- An orb or Linux runs the alerts model and the leak checks, with `VERIFY_SKIP_APP=1`.
+- An orb or Linux runs the alerts model, the leak checks and the advisory check, with `VERIFY_SKIP_APP=1`.
 - The Mac runs the Swift tests, the build, `scripts/score`, `scripts/drive`, `scripts/bench` and `scripts/bundle.sh`.
 
 ## Landing
