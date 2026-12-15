@@ -21,8 +21,7 @@ At each prayer it can show a notification, play the adhan, or both. You pick the
 
 PrayerTime needs macOS 14 or later on a Mac with Apple silicon. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu.
 
-> [!NOTE]
-> If macOS says it could not verify that PrayerTime is free of malware, open System Settings › Privacy & Security, scroll down and select Open Anyway next to PrayerTime. Then open PrayerTime again. macOS asks this only once, and only for a build that Apple has not notarized.
+Each release is signed and notarized by Apple, so it opens with no warning. A Homebrew cask is planned for a later release; until then, install from the DMG.
 
 ## Permissions
 
