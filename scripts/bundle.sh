@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 name="PrayerTime"
 app="dist/$name.app"
-version="0.2.0"
+version="0.2.1"
 
 swift build --package-path apps/app -c release --arch arm64 --product "$name" >/dev/null
 bin=$(swift build --package-path apps/app -c release --arch arm64 --show-bin-path)/$name
