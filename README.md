@@ -34,7 +34,7 @@ PrayerTime asks for each permission only when a setting needs it. Everything els
 | Notifications | On launch, while any prayer alert or reminder is on | To show a notification at each prayer and each reminder. |
 | Automation of Music or Spotify | The first time the adhan plays while Music or Spotify is open | To pause the music during the adhan and start it again after. Turn off "Pause music during the adhan" to skip this. |
 
-PrayerTime connects to the internet only to turn a city name or your location into a place, through Apple's location service, and to fetch Kemenag's monthly schedule for an Indonesian city from [api.myquran.com](https://api.myquran.com). It keeps each month in `~/Library/Caches/prayertime`. It sends nothing else.
+PrayerTime connects to the internet only to turn a city name or your location into a place, through Apple's location service, and, for a place in Indonesia, to look up the city's Kemenag id by its name and fetch its monthly schedule from [api.myquran.com](https://api.myquran.com). It keeps each month in `~/Library/Caches/prayertime`. It sends nothing else.
 
 ## Uninstall
 

@@ -6,7 +6,7 @@ A macOS menubar timer for the next prayer, with the adhan, notifications and a S
 - `apps/app/Sources/PrayerTime/`: the app. `App.swift` holds the status item, the menu and the one timer: each tick reads the clock once, redraws the title only if it changed, fires due alerts and sets the timer to `nextWake`. It wakes every second only while a seconds countdown is on a lit screen. `Schedules.swift` serves Kemenag's month from `~/Library/Caches/prayertime` or fetches it once. `Sounds.swift` plays the adhan and the dua and pauses Music or Spotify. `Locator.swift` turns Location Services or a city name into a place. `SettingsWindow.swift` is built on first open only. On its first run the app adds itself to Login Items, and the menu's "Start at Login" toggles that.
 - `apps/app/assets/sounds/`: the adhan, Fajr adhan and dua recordings. `apps/app/assets/sounds/CREDITS.md` names each source and licence.
 - `apps/app/Sources/PrayerTime/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel, the credit line "Made by arianjinx · arianpradana.me", and the status item's place in the menubar: each app saves its icon under its app id, and on its first run takes a spot from one left-to-right list (Dimmer, EyeBreak, PrayerTime, BatteryBar), so the icons come back in that order after every login. Change it only as part of changing that standard, in every app at once. Never set the status item's `isVisible` to false: that deletes its saved spot.
-- The brand every menu bar app follows, for the name, the app icon, its colours, the menu bar glyph, the credit and the README header, is [menubar-apps.md](https://github.com/arianjinx/standards/blob/main/brand/menubar-apps.md) in the standards repository. Its [icon prompts](https://github.com/arianjinx/standards/blob/main/brand/icon-prompt.md) make this app's icon. A brand change lands there first.
+- App Sandbox is off on purpose: the app pauses Music and Spotify through Apple Events and plays a sound file the user picks from any folder, again after every relaunch. The release keeps the hardened runtime and only the Apple Events and location entitlements.
 
 ## Commands
 
@@ -31,7 +31,7 @@ A push lands straight on `main`: `git pull --rebase && scripts/verify.sh && git 
 
 ## Deploys
 
-None. The app is built and installed on the owner's Mac with `scripts/bundle.sh --install`.
+None. The app is built and installed on the owner's Mac with `scripts/bundle.sh --install`. `scripts/release.sh` builds the signed, notarized DMG and the Homebrew cask for a GitHub Release; the owner publishes it.
 
 ## Goal
 
@@ -40,7 +40,6 @@ GOAL.md is this repo's goal, a ladder of rungs measured against Kemenag RI's pub
 > /poteto-mode Hillclimb. The metric is the lowest rung in GOAL.md below its frontier, as `scripts/score` prints it, and the gate is `scripts/verify.sh`. Stop when every rung reaches its frontier.
 
 - Never edit `scripts/score`, `apps/app/Sources/Meter/` or `scripts/bench` to raise a number. Never silence a check or weaken a test.
-- The stack rules this repo keeps are `build/stack.md` in arianjinx-mode.
 
 ## Rules
 
