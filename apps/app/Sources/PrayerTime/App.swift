@@ -94,7 +94,11 @@ final class Controller: NSObject, NSMenuDelegate {
       loaded = (today, place, settings.calculation)
     }
     let next = nextPrayer(days, after: now)
-    let text = next.map { " " + title($0, now: now, display: settings.display, strings: strings, zone: zone) } ?? "—"
+    // Right-to-left text lays out a leading space at its far end, so the gap after the icon goes last.
+    let text = next.map { next in
+      let words = title(next, now: now, display: settings.display, strings: strings, zone: zone)
+      return strings.language.isRightToLeft ? words + " " : " " + words
+    } ?? "—"
     if text != shown {
       item.button?.title = text
       shown = text
