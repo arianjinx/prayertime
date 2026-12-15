@@ -4,7 +4,7 @@
 
 macOS menu bar countdown to the next prayer, with the adhan and Kemenag times. One native Swift binary.
 
-<!-- Screenshot slot: save docs/screenshot.png, the PrayerTime countdown and its menu in the menu bar, then put ![The PrayerTime countdown and its menu in the menu bar](docs/screenshot.png) here. -->
+![PrayerTime's Notifications and Sounds settings](docs/screenshot.png)
 
 PrayerTime shows the next prayer and the time left until it in your menu bar. Click it to see the day's times, from Fajr to Isha, and the Hijri date.
 
