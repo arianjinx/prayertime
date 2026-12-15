@@ -181,10 +181,6 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     adjust.column(at: 2).xPlacement = .trailing
     adjust.column(at: 2).leadingPadding = 12
     adjust.rowAlignment = .firstBaseline
-    let note = NSTextField(wrappingLabelWithString: s[.publishedNote])
-    note.textColor = .secondaryLabelColor
-    note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-    notes.append(note)
     let adjustLabel = label(s[.adjust])
     let offsets = [-2, -1, 0, 1, 2]
     let offsetTitles = [s[.twoDaysEarlier], s[.oneDayEarlier], s[.asCalculated], s[.oneDayLater], s[.twoDaysLater]]
@@ -193,13 +189,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         [label(s[.method]), popup(methods, c.method.flatMap { Method.allCases.firstIndex(of: $0) }.map { $0 + 1 } ?? 0) { [unowned self] in
           settings.calculation.method = $0 == 0 ? nil : Method.allCases[$0 - 1]
         }],
+        [NSView(), note(.methodNote)],
         [label(s[.asr2]), popup([s[.shafii], s[.hanafi]], Madhab.allCases.firstIndex(of: c.madhab)!) { [unowned self] in
           settings.calculation.madhab = Madhab.allCases[$0]
         }],
-        [NSView(), note],
+        [NSView(), note(.publishedNote)],
         [label(s[.highLatitude]), popup(rules, HighLatitudeRule.allCases.firstIndex(of: c.highLatitude)!) { [unowned self] in
           settings.calculation.highLatitude = HighLatitudeRule.allCases[$0]
         }],
+        [NSView(), note(.highLatitudeNote)],
       ],
       [
         [label(s[.fajrAngle]), popup(angles, angleIndex(c.fajrAngle)) { [unowned self] in settings.calculation.fajrAngle = angle($0) }],
@@ -390,6 +388,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   private func label(_ text: String) -> NSTextField { NSTextField(labelWithString: text) }
+
+  /// A line under a control that says what it does, in the small secondary style, wrapped to the control width.
+  private func note(_ key: Strings.Key) -> NSTextField {
+    let note = NSTextField(wrappingLabelWithString: s[key])
+    note.textColor = .secondaryLabelColor
+    note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    notes.append(note)
+    return note
+  }
 
   private func check(_ title: String, _ value: Bool, _ set: @escaping (Bool) -> Void) -> NSButton {
     let b = NSButton(checkboxWithTitle: title, target: nil, action: nil)

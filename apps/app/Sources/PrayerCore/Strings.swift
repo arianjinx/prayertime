@@ -15,7 +15,7 @@ public struct Strings: Sendable {
     case method, automatic, asr2, shafii, hanafi, highLatitude, middleOfNight, seventhOfNight, twilightAngle
     case fajrAngle, ishaAngle, methodDefault, adjust, minutes
     case alertFor, adhan, notification, adhanSound, fajrAdhan, makkah, madinah, fajrRecording, custom, volume, dua, play, stop
-    case remindFajr, remindSunrise, off, pauseMusic, hijriOffset, twoDaysEarlier, oneDayEarlier, asCalculated, oneDayLater, twoDaysLater, refresh, publishedNote
+    case remindFajr, remindSunrise, off, pauseMusic, hijriOffset, twoDaysEarlier, oneDayEarlier, asCalculated, oneDayLater, twoDaysLater, refresh, publishedNote, methodNote, highLatitudeNote
     case resetAll, resetQuestion, resetInfo, reset, cancel, menuBar, language
   }
 
@@ -63,6 +63,16 @@ public struct Strings: Sendable {
     .shafii: ["Shafi’i", "Chafiite", "الشافعي"],
     .hanafi: ["Hanafi", "Hanafite", "الحنفي"],
     .highLatitude: ["High latitude:", "Haute latitude :", "خطوط العرض العليا:"],
+    .methodNote: [
+      "Automatic follows the method most mosques in your country use.",
+      "Automatique suit la méthode de la plupart des mosquées de votre pays.",
+      "التلقائي يتبع الطريقة التي تعتمدها معظم المساجد في بلدك.",
+    ],
+    .highLatitudeNote: [
+      "Sets Fajr and Isha where twilight lasts all night.",
+      "Fixe le Fajr et l’Icha là où le crépuscule dure toute la nuit.",
+      "يحدد الفجر والعشاء حيث يستمر الشفق طوال الليل.",
+    ],
     .middleOfNight: ["Middle of the Night", "Milieu de la nuit", "منتصف الليل"],
     .seventhOfNight: ["Seventh of the Night", "Septième de la nuit", "سُبع الليل"],
     .twilightAngle: ["Twilight Angle", "Angle du crépuscule", "زاوية الشفق"],
