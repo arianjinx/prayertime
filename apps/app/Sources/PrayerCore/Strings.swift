@@ -11,7 +11,7 @@ public struct Strings: Sendable {
     case hijriYear, kemenag, calculated, silent, stopAdhan, settings, timeFor, reminder
     case general, location, calculation, notifications, sounds
     case showIcon, prayerName, nameFull, nameLetter, nameHidden, show, countdown, time, alwaysArabic
-    case locationSource, currentLocation, city, cityName, search, notFound, locating, locationDenied
+    case locationSource, currentLocation, city, cityName, search, notFound, locating, locationDenied, openSystemSettings
     case method, automatic, asr2, shafii, hanafi, highLatitude, middleOfNight, seventhOfNight, twilightAngle
     case fajrAngle, ishaAngle, methodDefault, adjust, minutes
     case alertFor, adhan, notification, adhanSound, fajrAdhan, makkah, madinah, fajrRecording, custom, volume, dua, play, stop
@@ -57,6 +57,7 @@ public struct Strings: Sendable {
     .notFound: ["No city by that name", "Aucune ville de ce nom", "لا توجد مدينة بهذا الاسم"],
     .locating: ["Finding your location…", "Recherche de votre position…", "جارٍ تحديد موقعك…"],
     .locationDenied: ["Location Services is off for PrayerTime", "Le service de localisation est désactivé pour PrayerTime", "خدمات الموقع متوقفة لتطبيق PrayerTime"],
+    .openSystemSettings: ["Open System Settings", "Ouvrir Réglages Système", "فتح إعدادات النظام"],
     .method: ["Method:", "Méthode :", "الطريقة:"],
     .automatic: ["Automatic", "Automatique", "تلقائي"],
     .asr2: ["Asr method:", "Calcul de l’Asr :", "حساب العصر:"],

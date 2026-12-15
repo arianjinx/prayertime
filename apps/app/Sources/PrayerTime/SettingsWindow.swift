@@ -11,6 +11,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private var actions: [ObjectIdentifier: (NSControl) -> Void] = [:]
   private let cityField = NSTextField()
   private let placeLabel = NSTextField(labelWithString: "")
+  private let privacyButton = NSButton(title: "", target: nil, action: nil)
   private var playButtons: [NSButton] = []
   private var forms: [NSGridView] = []
   private var widths: [NSView] = []
@@ -34,9 +35,23 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   func windowWillClose(_ notification: Notification) { controller.sounds.stop() }
 
-  func placeChanged() { placeLabel.stringValue = describe(controller.place) }
+  func placeChanged() {
+    placeLabel.stringValue = describe(controller.place)
+    showPrivacyButton(false)
+  }
 
-  func locationFailed() { placeLabel.stringValue = s[.locationDenied] }
+  func locationFailed() {
+    placeLabel.stringValue = s[.locationDenied]
+    showPrivacyButton(true)
+  }
+
+  /// The button to the Location Services pane shows only while access is off, and the window grows or
+  /// shrinks with it so nothing slides under the toolbar.
+  private func showPrivacyButton(_ shown: Bool) {
+    guard privacyButton.isHidden == shown else { return }
+    privacyButton.isHidden = !shown
+    (window.contentViewController as? Panes)?.fit()
+  }
 
   /// The play buttons turn into stop buttons while a sound plays.
   func soundsChanged() {
@@ -124,6 +139,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     placeLabel.stringValue = describe(controller.place)
     placeLabel.textColor = .secondaryLabelColor
     placeLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    privacyButton.title = s[.openSystemSettings]
+    privacyButton.controlSize = .small
+    privacyButton.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    privacyButton.isHidden = true
+    on(privacyButton) { _ in
+      NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")!)
+    }
     let current = NSButton(radioButtonWithTitle: s[.currentLocation], target: nil, action: nil)
     let city = NSButton(radioButtonWithTitle: s[.city], target: nil, action: nil)
     func sync() {
@@ -138,6 +160,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       settings.useLocationServices = true
       sync()
       placeLabel.stringValue = s[.locating]
+      showPrivacyButton(false)
       controller.locator.locate()
     }
     on(city) { [unowned self] _ in
@@ -145,6 +168,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       sync()
       window.makeFirstResponder(cityField)
     }
+    let placeRow = NSStackView(views: [placeLabel, privacyButton])
+    placeRow.orientation = .vertical
+    placeRow.alignment = .leading
+    placeRow.spacing = 6
     let cityRow = NSStackView(views: [city, cityField, searchButton])
     cityRow.alignment = .firstBaseline
     let refresh = NSButton(title: s[.refresh], target: nil, action: nil)
@@ -157,7 +184,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       [
         [label(s[.locationSource]), current],
         [NSView(), cityRow],
-        [NSView(), placeLabel],
+        [NSView(), placeRow],
       ],
       [
         [NSView(), refresh],
@@ -322,6 +349,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let name = cityField.stringValue.trimmingCharacters(in: .whitespaces)
     guard !name.isEmpty else { return }
     placeLabel.stringValue = s[.locating]
+    showPrivacyButton(false)
     controller.locator.search(name) { [weak self] place in
       guard let self else { return }
       guard let place else {
