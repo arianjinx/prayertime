@@ -1,6 +1,3 @@
-// The floor for the speed rungs: an AppKit status item and nothing else. Built plain, it draws one
-// title once. Built with -D TICK, it redraws a seconds countdown on each wall-clock second, the
-// least work a menubar countdown can do. scripts/bench measures both beside PrayerTime.
 import AppKit
 
 let app = NSApplication.shared

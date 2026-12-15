@@ -1,10 +1,11 @@
-// Launches each menubar app fresh, in turn, and measures its whole process tree the same way:
-// launch to its first drawn title (the first trace line on stderr), memory, CPU and wakeups while idle. Runs alternate between the
-// apps so background load hits each one alike. Usage: bench <runs> <idle seconds> <executable>...
 import CoreGraphics
 import Darwin
 import Foundation
 
+guard CommandLine.arguments.count > 3 else {
+  FileHandle.standardError.write(Data("usage: bench <runs> <idle seconds> <executable>...\n".utf8))
+  exit(2)
+}
 let runs = Int(CommandLine.arguments[1])!
 let idle = Double(CommandLine.arguments[2])!
 let apps = Array(CommandLine.arguments.dropFirst(3))
@@ -62,7 +63,7 @@ for _ in 0..<runs {
     p.standardOutput = FileHandle.nullDevice
     p.standardError = pipe
     let t0 = now()
-    try! p.run()
+    try p.run()
     let first = pipe.fileHandleForReading.availableData
     samples[i].launch.append(first.isEmpty ? .nan : now() - t0)
     let drain = Thread { while !pipe.fileHandleForReading.availableData.isEmpty {} }

@@ -80,6 +80,8 @@ final class Controller: NSObject, NSMenuDelegate {
 
   static let icon = Glyph.moonStar.image(18, label: "PrayerTime")
 
+  /// Right-to-left text lays out a leading space at its far end, so in Arabic the gap after the icon
+  /// goes last.
   @objc func tick() {
     let now = Date()
     let place = place
@@ -90,7 +92,6 @@ final class Controller: NSObject, NSMenuDelegate {
       loaded = (today, place, settings.calculation)
     }
     let next = nextPrayer(days, after: now)
-    // Right-to-left text lays out a leading space at its far end, so the gap after the icon goes last.
     let text = next.map { next in
       let words = title(next, now: now, display: settings.display, strings: strings, zone: zone)
       return strings.language.isRightToLeft ? words + " " : " " + words

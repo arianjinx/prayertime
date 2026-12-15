@@ -8,7 +8,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private let window: NSWindow
   private unowned let controller: Controller
   private var s: Strings { controller.strings }
-  private var actions: [ObjectIdentifier: (NSControl) -> Void] = [:]
+  private var actions: [ObjectIdentifier: () -> Void] = [:]
   private let cityField = NSTextField()
   private let placeLabel = NSTextField(labelWithString: "")
   private let privacyButton = NSButton(title: "", target: nil, action: nil)
@@ -105,8 +105,6 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
   }
 
-  // MARK: Panes
-
   private func general() -> NSView {
     let d = settings.display
     return form(
@@ -122,7 +120,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       [
         [label(s[.language]), check(s[.alwaysArabic], settings.forceArabic) { [unowned self] on in
           settings.forceArabic = on
-          DispatchQueue.main.async { self.build() }
+          Task { build() }
         }],
       ])
   }
@@ -300,8 +298,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       playButtons.append(play)
       var chosen = value
       let pick = popup(soundTitles, sounds.firstIndex(of: value)!) { _ in }
-      on(pick) { [unowned self] control in
-        let i = (control as! NSPopUpButton).indexOfSelectedItem
+      on(pick) { [unowned self] pick in
+        let i = pick.indexOfSelectedItem
         guard sounds[i] == .custom else {
           chosen = sounds[i]
           return set(chosen)
@@ -323,7 +321,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       return [label(s[key]), row]
     }
     let slider = NSSlider(value: a.volume, minValue: 0, maxValue: 1, target: nil, action: nil)
-    on(slider) { [unowned self] in settings.alerts.volume = ($0 as! NSSlider).doubleValue }
+    on(slider) { [unowned self] in settings.alerts.volume = $0.doubleValue }
     let mirrored = s.language.isRightToLeft
     func volumeEnd(_ glyph: Glyph, filled: Bool) -> NSImageView {
       let image = NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in
@@ -358,8 +356,6 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         [NSView(), check(s[.pauseMusic], a.pauseMusic) { [unowned self] in settings.alerts.pauseMusic = $0 }],
       ])
   }
-
-  // MARK: Actions
 
   @objc private func search() {
     let name = cityField.stringValue.trimmingCharacters(in: .whitespaces)
@@ -415,20 +411,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
   }
 
-
-  @objc private func changed(_ sender: NSControl) { actions[ObjectIdentifier(sender)]?(sender) }
-
-  // MARK: Building blocks
+  @objc private func changed(_ sender: NSControl) { actions[ObjectIdentifier(sender)]?() }
 
   private func describe(_ p: Place) -> String {
     let source = controller.settings.calculation.usesPublishedSchedule(at: p) ? " · \(s[.kemenag])" : ""
     return "\(p.name) (\(String(format: "%.3f, %.3f", p.latitude, p.longitude)), \(p.timeZoneID))\(source)"
   }
 
-  private func on(_ control: NSControl, _ action: @escaping (NSControl) -> Void) {
+  private func on<Control: NSControl>(_ control: Control, _ action: @escaping (Control) -> Void) {
     control.target = self
     control.action = #selector(changed(_:))
-    actions[ObjectIdentifier(control)] = action
+    actions[ObjectIdentifier(control)] = { action(control) }
   }
 
   private func label(_ text: String) -> NSTextField { NSTextField(labelWithString: text) }
@@ -445,7 +438,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private func check(_ title: String, _ value: Bool, _ set: @escaping (Bool) -> Void) -> NSButton {
     let b = NSButton(checkboxWithTitle: title, target: nil, action: nil)
     b.state = value ? .on : .off
-    on(b) { set(($0 as! NSButton).state == .on) }
+    on(b) { set($0.state == .on) }
     return b
   }
 
@@ -454,7 +447,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     p.addItems(withTitles: titles)
     p.selectItem(at: selected)
     widths.append(p)
-    on(p) { set(($0 as! NSPopUpButton).indexOfSelectedItem) }
+    on(p) { set($0.indexOfSelectedItem) }
     return p
   }
 

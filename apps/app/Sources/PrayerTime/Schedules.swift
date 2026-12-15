@@ -45,19 +45,18 @@ final class Schedules {
     fetching.insert(key)
     var request = URLRequest(url: Kemenag.monthURL(city: city, month: month), timeoutInterval: 15)
     request.setValue("PrayerTime (arianpradana.me)", forHTTPHeaderField: "User-Agent")
-    URLSession.shared.dataTask(with: request) { data, response, _ in
-      let ok = (response as? HTTPURLResponse)?.statusCode == 200
-      let days = ok ? data.flatMap { Kemenag.parseMonth($0, in: zone) } : nil
-      DispatchQueue.main.async {
-        self.fetching.remove(key)
-        guard let data, let days else {
-          self.failed.insert(key)
-          return
-        }
-        Cache.write(data, city: city, month: month)
-        self.months[key] = days
-        self.onFetched()
+    Task {
+      let reply = try? await URLSession.shared.data(for: request)
+      fetching.remove(key)
+      guard let (data, response) = reply, (response as? HTTPURLResponse)?.statusCode == 200,
+        let days = Kemenag.parseMonth(data, in: zone)
+      else {
+        failed.insert(key)
+        return
       }
-    }.resume()
+      Cache.write(data, city: city, month: month)
+      months[key] = days
+      onFetched()
+    }
   }
 }

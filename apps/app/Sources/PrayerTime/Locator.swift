@@ -69,13 +69,11 @@ final class Locator: NSObject, CLLocationManagerDelegate {
       elevation: max(0, loc.altitude), timeZoneID: (mark.timeZone ?? .current).identifier, countryCode: mark.isoCountryCode ?? "")
     guard place.countryCode == "ID", !place.name.isEmpty else { return done(place) }
     let name = place.name.replacingOccurrences(of: "Kota ", with: "").replacingOccurrences(of: "Kabupaten ", with: "")
-    URLSession.shared.dataTask(with: Kemenag.searchURL(name)) { data, _, _ in
-      let id = data.flatMap { Kemenag.parseSearch($0, for: name) }
-      DispatchQueue.main.async {
-        var found = place
-        found.kemenagID = id
-        done(found)
-      }
-    }.resume()
+    Task {
+      let data = try? await URLSession.shared.data(from: Kemenag.searchURL(name)).0
+      var found = place
+      found.kemenagID = data.flatMap { Kemenag.parseSearch($0, for: name) }
+      done(found)
+    }
   }
 }

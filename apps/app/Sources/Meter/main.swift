@@ -1,14 +1,16 @@
-// The meter behind scripts/score. Each rung prints its number and its first failing case.
-// Usage: meter <PrayerTime executable> <fixtures folder>
 import Darwin
 import Foundation
 import PrayerCore
 
+guard CommandLine.arguments.count == 3 else {
+  FileHandle.standardError.write(Data("usage: Meter <PrayerTime executable> <fixtures folder>\n".utf8))
+  exit(2)
+}
 let app = CommandLine.arguments[1]
 let fixtures = URL(fileURLWithPath: CommandLine.arguments[2])
 let jakarta = TimeZone(identifier: "Asia/Jakarta")!
 
-// R1: offline calculation vs every Kemenag fixture, exact to the minute.
+/// R1: offline calculation against every Kemenag fixture, exact to the minute.
 func r1() -> [String: Any] {
   var pass = 0, total = 0, firstFail = ""
   var calc = Calculation()
@@ -27,21 +29,18 @@ func r1() -> [String: Any] {
   return ["pass": pass, "total": total, "first_fail": firstFail]
 }
 
-// R2 and R4 from one launch of the real app, its countdown on screen: every tick in 6 s lands
-// within 50 ms after the wall-clock second and shows ceil(target - now); then its memory footprint.
-func run() -> (r2: [String: Any], r4: [String: Any]) {
+/// R2 and R4 from one launch of the real app, its countdown on screen: every tick in 6 s lands
+/// within 50 ms after the wall-clock second and shows ceil(target - now); then its memory footprint.
+func run() async throws -> (r2: [String: Any], r4: [String: Any]) {
   let p = Process()
   p.executableURL = URL(fileURLWithPath: app)
   p.arguments = ["-loginItemConfigured", "YES", "-trace", "YES", "-settings", "<7b7d>"]
   let pipe = Pipe()
   p.standardError = pipe
   p.standardOutput = FileHandle.nullDevice
-  try! p.run()
-  var text = ""
-  let reader = Thread {
-    while case let d = pipe.fileHandleForReading.availableData, !d.isEmpty { text += String(decoding: d, as: UTF8.self) }
-  }
-  reader.start()
+  try p.run()
+  let output = pipe.fileHandleForReading
+  let reading = Task { @concurrent in output.readDataToEndOfFile() }
   sleep(6)
   var info = rusage_info_v4()
   _ = withUnsafeMutablePointer(to: &info) {
@@ -49,7 +48,7 @@ func run() -> (r2: [String: Any], r4: [String: Any]) {
   }
   p.terminate()
   p.waitUntilExit()
-  usleep(100_000)
+  let text = String(decoding: await reading.value, as: UTF8.self)
   let lines = text.split(separator: "\n").dropFirst().filter { !$0.hasPrefix("notify") }
   var pass = 0, worst = 0, firstFail = ""
   for line in lines {
@@ -65,6 +64,6 @@ func run() -> (r2: [String: Any], r4: [String: Any]) {
   return (["pass": pass, "total": lines.count, "worst_late_ms": worst, "first_fail": firstFail], ["footprint_mb": mb])
 }
 
-let (r2, r4) = run()
+let (r2, r4) = try await run()
 let out: [String: Any] = ["commit": ProcessInfo.processInfo.environment["COMMIT"] ?? "", "R0": ProcessInfo.processInfo.environment["R0"] ?? "unknown", "R1": r1(), "R2": r2, "R4": r4]
-print(String(decoding: try! JSONSerialization.data(withJSONObject: out, options: [.sortedKeys]), as: UTF8.self))
+print(String(decoding: try JSONSerialization.data(withJSONObject: out, options: [.sortedKeys]), as: UTF8.self))
