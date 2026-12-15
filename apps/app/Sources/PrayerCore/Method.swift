@@ -107,7 +107,7 @@ public func calculate(_ day: LocalDay, at place: Place, _ calc: Calculation, ram
   let zone = place.timeZone
   let start = day.start(in: zone)
   let noon = start.addingTimeInterval(12 * 3600)
-  let utcMidnight = LocalDay(noon, in: TimeZone(identifier: "UTC")!).start(in: TimeZone(identifier: "UTC")!)
+  let utcMidnight = LocalDay(noon, in: .gmt).start(in: .gmt)
 
   func solve(latitude: Double) -> [Prayer: Date]? {
     let sun = SolarDay(latitude: latitude, longitude: place.longitude, midnightUTC: utcMidnight)

@@ -24,9 +24,11 @@ public enum Kemenag {
     URL(string: "https://api.myquran.com/v2/sholat/jadwal/\(city)/\(month.replacingOccurrences(of: "-", with: "/"))")!
   }
 
+  /// The search for a place name. Slashes and dots are encoded too, so a name such as ".." stays one
+  /// path segment and never climbs out of /cari/.
   public static func searchURL(_ name: String) -> URL {
-    // Dots are encoded too, so a name such as ".." stays one path segment and never climbs out of /cari/.
-    let q = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/."))) ?? name
+    let oneSegmentNoDots = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/."))
+    let q = name.addingPercentEncoding(withAllowedCharacters: oneSegmentNoDots) ?? name
     return URL(string: "https://api.myquran.com/v2/sholat/kota/cari/\(q)")!
   }
 
@@ -36,13 +38,9 @@ public enum Kemenag {
     var days: [DaySchedule] = []
     for d in month.data.jadwal {
       guard let day = LocalDay(iso: d.date) else { return nil }
-      var times: [Prayer: Date] = [:]
-      for (p, hhmm) in zip(Prayer.allCases, [d.subuh, d.terbit, d.dzuhur, d.ashar, d.maghrib, d.isya]) {
-        guard let at = day.at(hhmm, in: zone) else { return nil }
-        times[p] = at
-      }
-      guard Prayer.allCases.dropFirst().allSatisfy({ times[$0]! > times[Prayer(rawValue: $0.rawValue - 1)!]! }) else { return nil }
-      days.append(DaySchedule(day: day, times: PrayerTimes(times), source: .kemenag))
+      let times = [d.subuh, d.terbit, d.dzuhur, d.ashar, d.maghrib, d.isya].compactMap { day.at($0, in: zone) }
+      guard times.count == Prayer.allCases.count, zip(times, times.dropFirst()).allSatisfy({ $0 < $1 }) else { return nil }
+      days.append(DaySchedule(day: day, times: PrayerTimes(Dictionary(uniqueKeysWithValues: zip(Prayer.allCases, times))), source: .kemenag))
     }
     return days
   }

@@ -34,8 +34,7 @@ public struct LocalDay: Hashable, Comparable, Codable, Sendable, CustomStringCon
   }
 
   public func adding(days: Int) -> LocalDay {
-    let utc = TimeZone(identifier: "UTC")!
-    return LocalDay(Calendar.gregorian(utc).date(byAdding: .day, value: days, to: start(in: utc))!, in: utc)
+    LocalDay(Calendar.gregorian(.gmt).date(byAdding: .day, value: days, to: start(in: .gmt))!, in: .gmt)
   }
 
   /// A wall-clock time on this day, such as "04:12".

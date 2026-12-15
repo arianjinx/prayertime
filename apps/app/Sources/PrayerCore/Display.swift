@@ -70,10 +70,9 @@ public struct Hijri: Equatable, Sendable {
 
   /// The Umm al-Qura date of a civil day, moved by `offset` days for local moon sighting.
   public init(_ day: LocalDay, offset: Int) {
-    let utc = TimeZone(identifier: "UTC")!
     var cal = Calendar(identifier: .islamicUmmAlQura)
-    cal.timeZone = utc
-    let noon = day.start(in: utc).addingTimeInterval(Double(offset) * 86400 + 12 * 3600)
+    cal.timeZone = .gmt
+    let noon = day.start(in: .gmt).addingTimeInterval(Double(offset) * 86400 + 12 * 3600)
     let c = cal.dateComponents([.day, .month, .year], from: noon)
     self.day = c.day!
     month = c.month!
