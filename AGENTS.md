@@ -10,7 +10,7 @@ A macOS menubar timer for the next prayer, with the adhan, notifications and a S
 
 ## Commands
 
-- Gate: `scripts/verify.sh`, the Swift tests, the release build, the alerts model, the leak checks and osv-scanner on every tracked lockfile (it needs api.osv.dev), in about 30 s. Off a Mac, `VERIFY_SKIP_APP=1 scripts/verify.sh` skips the Swift parts.
+- Gate: `scripts/verify.sh`, the Swift lint (`scripts/lint-swift`, which holds the Swift guideline; the compiler treats every warning as an error), the Swift tests, the release build, the alerts model, the leak checks and osv-scanner on every tracked lockfile (it needs api.osv.dev), in about 30 s. Off a Mac, `VERIFY_SKIP_APP=1 scripts/verify.sh` skips the Swift parts.
 - Score: `scripts/score`.
 - Test: `bun run test`, which runs `swift test` in `apps/app`
 - Run: `bun run start`, which runs `swift run PrayerTime` in `apps/app`. `-trace YES` logs every drawn title to stderr.

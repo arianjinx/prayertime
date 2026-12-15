@@ -19,6 +19,8 @@ bun install --frozen-lockfile --offline >/dev/null 2>&1 || {
   exit 1
 }
 
+scripts/lint-swift
+
 # The app builds only on a Mac. VERIFY_SKIP_APP=1 runs the rest in an orb or on Linux.
 if [ "${VERIFY_SKIP_APP:-}" = 1 ]; then
   echo "verify: app not built or tested (needs Mac)" >&2

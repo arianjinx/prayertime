@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Holds the Swift guideline in arianjinx-mode's build/swift.md, for every tracked Swift file.
+# Runs anywhere with grep, so an orb checks it too. The compiler holds the rest: Package.swift
+# treats every warning as an error.
+set -uo pipefail
+cd "${1:-$(dirname "$0")/..}"
+
+files=$(git ls-files -- '*.swift')
+if [ -z "$files" ]; then
+  echo "lint-swift: no tracked Swift files here; run it from inside the git checkout" >&2
+  exit 1
+fi
+failed=0
+
+# rule <pattern> <message> [allowed]: fails on every line of a tracked Swift file that matches the
+# ERE <pattern> and not the ERE [allowed].
+rule() {
+  local hits
+  hits=$(printf '%s\n' $files | xargs grep -nE -- "$1" 2>/dev/null | grep -vE -- "${3:-^$}")
+  if [ -n "$hits" ]; then
+    printf '%s\n' "$hits" >&2
+    echo "lint-swift: $2" >&2
+    failed=1
+  fi
+}
+
+rule '(^|[^:/"])//([^/]|$)' 'a line comment; name things so the code needs none, or write a /// doc comment on the declaration' \
+  '^[^:]*:1:// swift-tools-version:'
+rule 'DispatchQueue' 'Grand Central Dispatch; use async/await, or a Task that inherits the main actor'
+rule '[[:space:](]as![[:space:]]' 'a forced downcast; keep the type, for example with a generic parameter'
+rule 'try!' 'try!; throw, or handle the error'
+rule 'Task\.detached' 'Task.detached; use Task { @concurrent in } or structured concurrency'
+rule 'import XCTest|XCTAssert' 'XCTest; write Swift Testing tests with @Test and #expect'
+rule 'ObservableObject|@Published' 'ObservableObject; use @Observable'
+
+if [ "$failed" = 0 ]; then echo "lint-swift: $(printf '%s\n' $files | wc -l | tr -d ' ') files follow the Swift guideline"; fi
+exit "$failed"
