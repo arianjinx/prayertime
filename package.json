@@ -15,7 +15,16 @@
     "score": "scripts/score",
     "bundle": "scripts/bundle.sh",
     "install:app": "scripts/bundle.sh --install",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "release": "scripts/release.sh"
   },
-  "trustedDependencies": []
+  "trustedDependencies": [],
+  "description": "macOS menu bar countdown to the next prayer, with the adhan and Kemenag times. One native Swift binary.",
+  "license": "MIT",
+  "cask": {
+    "desc": "Counts down to the next prayer time",
+    "zap": [
+      "~/Library/Caches/prayertime"
+    ]
+  }
 }
