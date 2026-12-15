@@ -57,7 +57,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   func soundsChanged() {
     let playing = controller.sounds.isPlaying
     for b in playButtons {
-      b.image = NSImage(systemSymbolName: playing ? "stop.circle" : "play.circle", accessibilityDescription: s[playing ? .stop : .play])
+      b.image = (playing ? Glyph.stop : .play).image(16, label: s[playing ? .stop : .play])
     }
   }
 
@@ -71,9 +71,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     notes = []
     playButtons = []
     let direction: NSUserInterfaceLayoutDirection = s.language.isRightToLeft ? .rightToLeft : .leftToRight
-    let panes: [(Strings.Key, String, NSView)] = [
-      (.general, "gearshape", general()), (.location, "location", location()), (.calculation, "sun.horizon", calculation()),
-      (.notifications, "bell.badge", notifications()), (.sounds, "speaker.wave.2", sounds()),
+    let panes: [(Strings.Key, Glyph, NSView)] = [
+      (.general, .gear, general()), (.location, .location, location()), (.calculation, .sunHorizon, calculation()),
+      (.notifications, .bell, notifications()), (.sounds, .speakerWave, sounds()),
     ]
     align()
     let views = panes.map { pane($0.2, direction) }
@@ -81,14 +81,14 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let tabs = Panes()
     tabs.tabStyle = .toolbar
     let order = Array(zip(panes, views))
-    for ((key, symbol, _), view) in s.language.isRightToLeft ? order.reversed() : order {
+    for ((key, glyph, _), view) in s.language.isRightToLeft ? order.reversed() : order {
       let page = NSViewController()
       page.view = view
       page.view.widthAnchor.constraint(equalToConstant: width).isActive = true
       let item = NSTabViewItem(viewController: page)
-      item.identifier = symbol
+      item.identifier = "\(key)"
       item.label = s[key]
-      item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: s[key])
+      item.image = glyph.image(18, label: s[key])
       tabs.addTabViewItem(item)
     }
     tabs.selectedTabViewItemIndex = tabs.tabViewItems.firstIndex { $0.identifier as? String == UserDefaults.standard.string(forKey: Panes.key) } ?? (s.language.isRightToLeft ? panes.count - 1 : 0)
@@ -295,7 +295,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let sounds = AlertSettings.Sound.allCases
     let soundTitles = [s[.makkah], s[.madinah], s[.fajrRecording], s[.custom]]
     func soundRow(_ key: Strings.Key, _ value: AlertSettings.Sound, _ set: @escaping (AlertSettings.Sound) -> Void) -> [NSView] {
-      let play = NSButton(image: NSImage(systemSymbolName: "play.circle", accessibilityDescription: s[.play])!, target: nil, action: nil)
+      let play = NSButton(image: Glyph.play.image(16, label: s[.play]), target: nil, action: nil)
       play.isBordered = false
       playButtons.append(play)
       var chosen = value
@@ -324,9 +324,25 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
     let slider = NSSlider(value: a.volume, minValue: 0, maxValue: 1, target: nil, action: nil)
     on(slider) { [unowned self] in settings.alerts.volume = ($0 as! NSSlider).doubleValue }
-    let quiet = NSImageView(image: NSImage(systemSymbolName: "speaker.fill", accessibilityDescription: nil)!)
-    let loud = NSImageView(image: NSImage(systemSymbolName: "speaker.wave.3.fill", accessibilityDescription: nil)!)
-    for icon in [quiet, loud] { icon.contentTintColor = .secondaryLabelColor }
+    let mirrored = s.language.isRightToLeft
+    func volumeEnd(_ glyph: Glyph, filled: Bool) -> NSImageView {
+      let image = NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in
+        if mirrored {
+          let mirror = NSAffineTransform()
+          mirror.translateX(by: rect.width, yBy: 0)
+          mirror.scaleX(by: -1, yBy: 1)
+          mirror.concat()
+        }
+        glyph.draw(in: rect, filled: filled)
+        return true
+      }
+      image.isTemplate = true
+      let view = NSImageView(image: image)
+      view.contentTintColor = .secondaryLabelColor
+      return view
+    }
+    let quiet = volumeEnd(.speaker, filled: true)
+    let loud = volumeEnd(.speakerWave, filled: false)
     let volume = NSStackView(views: [quiet, slider, loud])
     volume.spacing = 6
     slider.setContentHuggingPriority(.defaultLow, for: .horizontal)

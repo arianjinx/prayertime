@@ -78,11 +78,7 @@ final class Controller: NSObject, NSMenuDelegate {
     tick()
   }
 
-  static let icon: NSImage? = {
-    let image = NSImage(systemSymbolName: "moon.stars", accessibilityDescription: "Prayer time")
-    image?.isTemplate = true
-    return image
-  }()
+  static let icon = Glyph.moonStar.image(18, label: "PrayerTime")
 
   @objc func tick() {
     let now = Date()
