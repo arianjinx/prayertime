@@ -16,7 +16,7 @@ func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
   @Test func calculationMatchesThePublishedScheduleToTheMinute() throws {
     var calc = Calculation()
     calc.method = .kemenag
-    let months = ["2026-06", "2026-12"]
+    let months = ["2026-06", "2026-08", "2026-12", "2027-09"]
     var misses: [String] = []
     for day in try months.flatMap(published) {
       let ours = calculate(day.day, at: .malang, calc)
