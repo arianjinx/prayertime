@@ -59,8 +59,12 @@ cat >"$entitlements" <<PLIST
 </plist>
 PLIST
 
-# Ad-hoc signature. Enough for this Mac; another Mac needs a Developer ID and notarization.
-codesign --force --options runtime --entitlements "$entitlements" --sign - "$app"
+# A stable identity keeps privacy grants, such as Accessibility or Location, across rebuilds; an ad hoc
+# signature changes the code identity on every build. Developer ID comes first, as the release builds use it.
+ids=$(security find-identity -v -p codesigning 2>/dev/null || true)
+identity=$(awk '/Developer ID Application/ { print $2; exit }' <<<"$ids")
+[ -n "$identity" ] || identity=$(awk '/Apple Development/ { print $2; exit }' <<<"$ids")
+codesign --force --options runtime --entitlements "$entitlements" --timestamp=none --sign "${identity:--}" "$app"
 rm -f "$entitlements"
 codesign --verify --strict "$app"
 grep -q '^CodeDirectory .*flags=.*runtime' <<<"$(codesign --display --verbose "$app" 2>&1)" \
