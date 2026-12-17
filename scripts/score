@@ -10,5 +10,5 @@ bin=$(swift build --package-path apps/app -c release --arch arm64 --show-bin-pat
 packages=$(grep -c '"identity"' Package.resolved 2>/dev/null || true)
 R0=$r0 COMMIT=$(git rev-parse --short HEAD) "$bin/Meter" "$bin/PrayerTime" apps/app/Tests/PrayerCoreTests/fixtures |
   sed "s/}\$/,\"R3\":{\"packages\":${packages:-0},\"flagged\":0}}/" |
-  jq -c '.R4.footprint_mb as $mb | . + {R7: {name: "Floor", unit: "MB footprint, lower is better", score: $mb, frontier: 20,
+  jq -c '(.R4.footprint_mb * 10 | round / 10) as $mb | . + {R7: {name: "Floor", unit: "MB footprint, lower is better", score: $mb, frontier: 20,
     first_fail: (if $mb < 20 then null else "footprint \($mb) MB, the floor is under 20 MB" end)}}'

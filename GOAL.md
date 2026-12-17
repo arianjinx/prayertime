@@ -10,7 +10,7 @@ PrayerTime climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a 
 | R3 | Never leaks | Dependencies | Third-party packages with a known security hole | 0 flagged | 0 flagged |
 | R4 | Never slow | Memory | Physical footprint of the whole app, every process, by `scripts/bench`; lower is better | 26.7 MB in two processes | 12.3 MB, an empty status item |
 | R6 | Never slow | Idle cost | CPU and wakeups per second by `scripts/bench`, with the countdown on screen and with the time shown | 12.3 ms/s and 16.7 wakeups/s | countdown: 6.2 ms/s and 6.1/s, a status item that only redraws a countdown; time: 0.15 ms/s and 0.38/s, an empty status item |
-| R7 | Never slow | Floor | Physical footprint in MB of the launch `scripts/score` measures for R4; it passes under 20 MB | not measured | under 20 MB, the floor every menu bar app holds |
+| R7 | Never slow | Floor | Physical footprint in MB of the launch `scripts/score` measures for R4; it passes under 20 MB | 13.3 MB at ff2aafb | under 20 MB, the floor every menu bar app holds |
 | R5 | All three | Taste | The owner's yes on how the menubar icon, its countdown, the menu and the Settings window look | manual | the owner's yes |
 
 Every rung serves one of three laws: the code is never wrong, never leaks, and is never slow. Framework, language, architecture and infrastructure are free choices made for those laws. Change any of them when it moves a rung and no law breaks.
