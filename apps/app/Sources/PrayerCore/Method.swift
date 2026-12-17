@@ -11,17 +11,25 @@ public enum Method: String, CaseIterable, Codable, Sendable {
     var ishaMinutesAfterMaghrib: Double? = nil
     var ramadanIshaMinutes: Double? = nil
     var maghribAngle: Double? = nil
+    /// The sun's altitude at sunrise and sunset, when the method fixes it instead of taking the
+    /// refraction, the sun's radius and the place's height.
+    var horizon: Double? = nil
+    /// Take Asr's noon shadow from the sun's declination at 00:00 UT of the day.
+    var asrNoonShadowAtMidnightUTC = false
     var offsetSeconds: [Prayer: Double] = [:]
     var roundUp = false
   }
 
-  /// Kemenag's offsets are its ihtiyat, fitted second by second against its published Kota Malang
-  /// schedule for June and December 2026 (Tests/PrayerCoreTests/fixtures).
+  /// Kemenag's method as its program computes the published schedule: sunrise and Maghrib at −1°,
+  /// Asr's noon shadow at 00:00 UT, and its ihtiyat of +2 minutes (+3 on Dhuhr, −3 on sunrise),
+  /// rounded up. Each offset is 0.04 s short of the ihtiyat: Kemenag's sun leads this one by that
+  /// much (docs/DEVIATIONS.md).
   public var rules: Rules {
     switch self {
     case .kemenag:
       Rules(
-        fajrAngle: 20, ishaAngle: 18, offsetSeconds: [.fajr: 120, .sunrise: -224, .dhuhr: 180, .asr: 118, .maghrib: 160, .isha: 120],
+        fajrAngle: 20, ishaAngle: 18, horizon: -1, asrNoonShadowAtMidnightUTC: true,
+        offsetSeconds: [.fajr: 119.96, .sunrise: -180.04, .dhuhr: 179.96, .asr: 119.96, .maghrib: 119.96, .isha: 119.96],
         roundUp: true)
     case .muslimWorldLeague: Rules(fajrAngle: 18, ishaAngle: 17)
     case .northAmerica: Rules(fajrAngle: 15, ishaAngle: 15)
@@ -111,11 +119,14 @@ public func calculate(_ day: LocalDay, at place: Place, _ calc: Calculation, ram
 
   func solve(latitude: Double) -> [Prayer: Date]? {
     let sun = SolarDay(latitude: latitude, longitude: place.longitude, midnightUTC: utcMidnight)
-    let horizon = -0.8333 - 0.0347 * sqrt(max(0, place.elevation))
+    let horizon = rules.horizon ?? -0.8333 - 0.0347 * sqrt(max(0, place.elevation))
     guard let sunrise = sun.time(altitude: horizon, morning: true), let sunset = sun.time(altitude: horizon, morning: false)
     else { return nil }
     let dhuhr = sun.transit()
-    let asr = sun.asr(shadowFactor: calc.madhab.shadowFactor) ?? Date(timeIntervalSince1970: (dhuhr.timeIntervalSince1970 + sunset.timeIntervalSince1970) / 2)
+    let noonDeclination = rules.asrNoonShadowAtMidnightUTC ? Sun(at: utcMidnight).declination : nil
+    let asr =
+      sun.asr(shadowFactor: calc.madhab.shadowFactor, noonDeclination: noonDeclination)
+      ?? Date(timeIntervalSince1970: (dhuhr.timeIntervalSince1970 + sunset.timeIntervalSince1970) / 2)
     let night = sunrise.addingTimeInterval(86400).timeIntervalSince(sunset)
     let fajrAngle = calc.fajrAngle ?? rules.fajrAngle
     let ishaAngle = calc.ishaAngle ?? rules.ishaAngle

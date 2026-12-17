@@ -1,27 +1,43 @@
 import Foundation
 
-/// The sun's place in the sky at one instant, from the low-accuracy solar theory in Meeus,
-/// Astronomical Algorithms, chapters 25 and 28. Good to about 0.01°, far inside one minute of time.
+/// The sun's apparent place at one instant, by the higher-accuracy method of Meeus, Astronomical
+/// Algorithms, chapter 25: VSOP87 for the Earth, the FK5 correction, nutation and aberration, then
+/// the equation of time of chapter 28. Good to about a second of arc, which is a few hundredths of a
+/// second of time. The clock's time is read as the ephemeris' own, with no ΔT, as Kemenag's program
+/// reads it (docs/DEVIATIONS.md).
 struct Sun {
   let declination: Double
   let equationOfTimeMinutes: Double
 
   init(at date: Date) {
     let t = (date.timeIntervalSince1970 / 86400 + 2_440_587.5 - 2_451_545) / 36525
-    let l0 = (280.46646 + 36000.76983 * t + 0.0003032 * t * t).degreesToRadians
-    let m = (357.52911 + 35999.05029 * t - 0.0001537 * t * t).degreesToRadians
-    let e = 0.016708634 - 0.000042037 * t
-    let c = (1.914602 - 0.004817 * t - 0.000014 * t * t) * sin(m) + (0.019993 - 0.000101 * t) * sin(2 * m)
-      + 0.000289 * sin(3 * m)
-    let omega = (125.04 - 1934.136 * t).degreesToRadians
-    let lambda = l0 + (c - 0.00569 - 0.00478 * sin(omega)).degreesToRadians
-    let epsilon = (23.0 + 26.0 / 60 + 21.448 / 3600 - (46.815 * t + 0.00059 * t * t - 0.001813 * t * t * t) / 3600
-      + 0.00256 * cos(omega)).degreesToRadians
-    declination = asin(sin(epsilon) * sin(lambda))
-    let y = pow(tan(epsilon / 2), 2)
-    let eot = y * sin(2 * l0) - 2 * e * sin(m) + 4 * e * y * sin(m) * cos(2 * l0) - 0.5 * y * y * sin(4 * l0)
-      - 1.25 * e * e * sin(2 * m)
-    equationOfTimeMinutes = eot.radiansToDegrees * 4
+    let tau = t / 10
+    func series(_ terms: [[(Double, Double, Double)]]) -> Double {
+      terms.enumerated().reduce(0) { sum, power in
+        sum + power.element.reduce(0) { $0 + $1.0 * cos($1.1 + $1.2 * tau) } * pow(tau, Double(power.offset))
+      }
+    }
+    let radius = series(VSOP87.radius)
+    var longitude = series(VSOP87.longitude).radiansToDegrees + 180
+    var latitude = -series(VSOP87.latitude).radiansToDegrees
+    let fk5 = (longitude - 1.397 * t - 0.00031 * t * t).degreesToRadians
+    longitude += (-0.09033 + 0.03916 * (cos(fk5) + sin(fk5)) * tan(latitude.degreesToRadians)) / 3600
+    latitude += 0.03916 * (cos(fk5) - sin(fk5)) / 3600
+    let omega = (125.04452 - 1934.136261 * t).degreesToRadians
+    let sunMean = (280.4665 + 36000.7698 * t).degreesToRadians
+    let moonMean = (218.3165 + 481267.8813 * t).degreesToRadians
+    let nutationLongitude = (-17.20 * sin(omega) - 1.32 * sin(2 * sunMean) - 0.23 * sin(2 * moonMean) + 0.21 * sin(2 * omega)) / 3600
+    let nutationObliquity = (9.20 * cos(omega) + 0.57 * cos(2 * sunMean) + 0.10 * cos(2 * moonMean) - 0.09 * cos(2 * omega)) / 3600
+    let epsilon = (23.0 + 26.0 / 60 + 21.448 / 3600 - (46.8150 * t + 0.00059 * t * t - 0.001813 * t * t * t) / 3600
+      + nutationObliquity).degreesToRadians
+    let lambda = (longitude + nutationLongitude - 20.4898 / 3600 / radius).degreesToRadians
+    let beta = latitude.degreesToRadians
+    let rightAscension = atan2(sin(lambda) * cos(epsilon) - tan(beta) * sin(epsilon), cos(lambda))
+    declination = asin(sin(beta) * cos(epsilon) + cos(beta) * sin(epsilon) * sin(lambda))
+    let meanLongitude = 280.4664567 + 360007.6982779 * tau + 0.03032028 * tau * tau + pow(tau, 3) / 49931
+      - pow(tau, 4) / 15300 - pow(tau, 5) / 2_000_000
+    let eot = meanLongitude - 0.0057183 - rightAscension.radiansToDegrees + nutationLongitude * cos(epsilon)
+    equationOfTimeMinutes = ((eot + 180).truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360) * 4 - 720
   }
 }
 
@@ -60,9 +76,12 @@ struct SolarDay {
 
   func time(altitude: Double, morning: Bool) -> Date? { time(altitude: { _ in altitude }, morning: morning) }
 
-  /// Asr: the shadow of a stick is its noon shadow plus `shadowFactor` stick lengths.
-  func asr(shadowFactor: Double) -> Date? {
-    time(altitude: { dec in atan(1 / (shadowFactor + tan(abs(latitude.degreesToRadians - dec)))).radiansToDegrees }, morning: false)
+  /// Asr: the shadow of a stick is its noon shadow plus `shadowFactor` stick lengths. The noon
+  /// shadow comes from `noonDeclination` when given, else from the sun at Asr itself.
+  func asr(shadowFactor: Double, noonDeclination: Double? = nil) -> Date? {
+    time(
+      altitude: { dec in atan(1 / (shadowFactor + tan(abs(latitude.degreesToRadians - (noonDeclination ?? dec))))).radiansToDegrees },
+      morning: false)
   }
 }
 

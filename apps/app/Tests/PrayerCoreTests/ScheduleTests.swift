@@ -16,16 +16,15 @@ func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
   @Test func calculationMatchesThePublishedScheduleToTheMinute() throws {
     var calc = Calculation()
     calc.method = .kemenag
+    let months = ["2026-06", "2026-12"]
     var misses: [String] = []
-    for day in try published("2026-06") + published("2026-12") {
+    for day in try months.flatMap(published) {
       let ours = calculate(day.day, at: .malang, calc)
-      for p in Prayer.allCases {
-        let diff = ours.times[p].timeIntervalSince(day.times[p]) / 60
-        #expect(abs(diff) <= 1, "\(day.day) \(p) is \(diff) min off")
-        if diff != 0 { misses.append("\(day.day) \(p) \(diff)") }
+      for p in Prayer.allCases where ours.times[p] != day.times[p] {
+        misses.append("\(day.day) \(p) \(ours.times[p].timeIntervalSince(day.times[p]) / 60)")
       }
     }
-    #expect(misses.count <= 2, "\(misses)")
+    #expect(misses.isEmpty, "\(misses)")
   }
 
   @Test func automaticMethodInIndonesiaIsKemenagAndUsesThePublishedSchedule() {

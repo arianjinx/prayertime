@@ -77,8 +77,9 @@ public struct Place: Codable, Equatable, Sendable {
 
   public var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .current }
 
+  /// Kota Malang at the point Kemenag computes its schedule for: 7° 58′ 56.64″ S, 112° 37′ 46.99″ E.
   public static let malang = Place(
-    name: "Malang", latitude: -7.9666, longitude: 112.6326, timeZoneID: "Asia/Jakarta", countryCode: "ID", kemenagID: "1634")
+    name: "Malang", latitude: -7.9824, longitude: 112.629719, timeZoneID: "Asia/Jakarta", countryCode: "ID", kemenagID: "1634")
 }
 
 public struct PrayerTimes: Equatable, Sendable {
