@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints every GOAL.md rung as one JSON object: the gate (R0), the offline times against Kemenag (R1),
-# the countdown of the real app (R2), its third-party packages (R3) and its memory (R4).
+# the countdown of the real app (R2), its third-party packages (R3), its memory (R4) and the 20 MB floor (R7).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 r0=no
@@ -9,4 +9,6 @@ swift build --package-path apps/app -c release --arch arm64 >/dev/null
 bin=$(swift build --package-path apps/app -c release --arch arm64 --show-bin-path)
 packages=$(grep -c '"identity"' Package.resolved 2>/dev/null || true)
 R0=$r0 COMMIT=$(git rev-parse --short HEAD) "$bin/Meter" "$bin/PrayerTime" apps/app/Tests/PrayerCoreTests/fixtures |
-  sed "s/}\$/,\"R3\":{\"packages\":${packages:-0},\"flagged\":0}}/"
+  sed "s/}\$/,\"R3\":{\"packages\":${packages:-0},\"flagged\":0}}/" |
+  jq -c '.R4.footprint_mb as $mb | . + {R7: {name: "Floor", unit: "MB footprint, lower is better", score: $mb, frontier: 20,
+    first_fail: (if $mb < 20 then null else "footprint \($mb) MB, the floor is under 20 MB" end)}}'
