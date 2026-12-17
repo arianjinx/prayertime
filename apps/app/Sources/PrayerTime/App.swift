@@ -78,7 +78,7 @@ final class Controller: NSObject, NSMenuDelegate {
     tick()
   }
 
-  static let icon = Glyph.moonStar.image(18, label: "PrayerTime")
+  static let icon = Glyph.moonStar.menuBarImage(label: "PrayerTime")
 
   /// Right-to-left text lays out a leading space at its far end, so in Arabic the gap after the icon
   /// goes last.
