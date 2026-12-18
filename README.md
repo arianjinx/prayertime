@@ -2,15 +2,13 @@
 
 # PrayerTime
 
-macOS menu bar countdown to the next prayer, with the adhan and Kemenag times. One native Swift binary.
+macOS menu bar app that counts down to the next prayer and plays the adhan. One native Swift binary.
 
 ![PrayerTime's menu bar countdown, with its Notifications and Sounds settings](docs/screenshot.png)
 
 PrayerTime shows the next prayer and the time left until it in your menu bar. Click it to see the day's times, from Fajr to Isha, and the Hijri date.
 
 For a city in Indonesia, the times come from the official schedule of Kemenag RI, the Ministry of Religious Affairs. Anywhere else, PrayerTime works them out with a method you choose, such as Muslim World League, Umm al-Qura, ISNA, Egypt or Karachi, with Shafi'i or Hanafi Asr.
-
-At each prayer it can show a notification, play the adhan, or both. You pick the adhan for each prayer: Makkah, Madinah, a Fajr adhan, or your own sound file. It can play a dua after the adhan, remind you before Fajr or sunrise, and pause Music or Spotify while the adhan plays. It is in English, French and Arabic.
 
 ## Install
 
@@ -19,9 +17,13 @@ At each prayer it can show a notification, play the adhan, or both. You pick the
 3. Open PrayerTime from Applications. The countdown appears in the menu bar.
 4. Open Settings… from its menu and set your location, by your current location or by typing a city.
 
-PrayerTime needs macOS 14 or later on a Mac with Apple silicon. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu.
+PrayerTime needs macOS 14 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu.
 
-Each release is signed and notarized by Apple, so it opens with no warning. A Homebrew cask is planned for a later release; until then, install from the DMG.
+## Use
+
+At each prayer PrayerTime can show a notification, play the adhan, or both. You pick the adhan for each prayer: Makkah, Madinah, a Fajr adhan, or your own sound file. It can play a dua after the adhan, remind you before Fajr or sunrise, and pause Music or Spotify while the adhan plays.
+
+Change all of this in Settings…, from the menu bar. PrayerTime is in English, French and Arabic.
 
 ## Permissions
 
@@ -33,7 +35,7 @@ PrayerTime asks for each permission only when a setting needs it. Everything els
 | Notifications | On launch, while any prayer alert or reminder is on | To show a notification at each prayer and each reminder. |
 | Automation of Music or Spotify | The first time the adhan plays while Music or Spotify is open | To pause the music during the adhan and start it again after. Turn off "Pause music during the adhan" to skip this. |
 
-PrayerTime connects to the internet only to turn a city name or your location into a place, through Apple's location service, and, for a place in Indonesia, to look up the city's Kemenag id by its name and fetch its monthly schedule from [api.myquran.com](https://api.myquran.com). It keeps each month in `~/Library/Caches/prayertime`. It sends nothing else.
+PrayerTime connects to the internet for two things only. It turns a city name or your location into a place, through Apple's location service. For a place in Indonesia, it looks up the city's Kemenag id and fetches its monthly schedule from [api.myquran.com](https://api.myquran.com). It keeps each month in `~/Library/Caches/prayertime` and sends nothing else.
 
 ## Uninstall
 
@@ -57,6 +59,10 @@ bun run install:app
 ```
 
 `bun run install:app` builds `dist/PrayerTime.app`, copies it to Applications and opens it. `scripts/release.sh` builds the DMG for a release. [AGENTS.md](AGENTS.md) lists every command and how the code is laid out, and [GOAL.md](GOAL.md) holds the goals the project measures itself against.
+
+## Contributing
+
+This is a personal project. Open an issue before you send a pull request.
 
 ## Credits
 
