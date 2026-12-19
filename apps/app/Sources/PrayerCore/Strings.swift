@@ -56,7 +56,7 @@ public struct Strings: Sendable {
     .search: ["Search", "Rechercher", "بحث"],
     .notFound: ["No city by that name", "Aucune ville de ce nom", "لا توجد مدينة بهذا الاسم"],
     .locating: ["Finding your location…", "Recherche de votre position…", "جارٍ تحديد موقعك…"],
-    .locationDenied: ["Location Services is off for PrayerTime", "Le service de localisation est désactivé pour PrayerTime", "خدمات الموقع متوقفة لتطبيق PrayerTime"],
+    .locationDenied: ["Location Services is off for PrayerTime", "« Service de localisation » est désactivé pour PrayerTime", "خدمات الموقع متوقفة لتطبيق PrayerTime"],
     .openSystemSettings: ["Open System Settings", "Ouvrir Réglages Système", "فتح إعدادات النظام"],
     .method: ["Method:", "Méthode :", "الطريقة:"],
     .automatic: ["Automatic", "Automatique", "تلقائي"],
