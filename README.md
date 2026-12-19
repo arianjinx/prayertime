@@ -17,7 +17,7 @@ For a city in Indonesia, the times come from the official schedule of Kemenag RI
 3. Open PrayerTime from Applications. The countdown appears in the menu bar.
 4. Open Settings… from its menu and set your location, by your current location or by typing a city.
 
-PrayerTime needs macOS 14 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu.
+PrayerTime needs macOS 14 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to System Settings › General › Login Items & Extensions (Login Items on macOS 14), so it starts each time you log in. Turn that off with Start at Login in its menu.
 
 ## Use
 
@@ -31,9 +31,9 @@ PrayerTime asks for each permission only when a setting needs it. Everything els
 
 | Permission | When it asks | Why |
 | --- | --- | --- |
-| Location | When you choose Current location | To find your city and work out its prayer times. You can type a city instead. |
+| Location Services | When you choose Current location | To find your city and work out its prayer times. You can type a city instead. |
 | Notifications | On launch, while any prayer alert or reminder is on | To show a notification at each prayer and each reminder. |
-| Automation of Music or Spotify | The first time the adhan plays while Music or Spotify is open | To pause the music during the adhan and start it again after. Turn off "Pause music during the adhan" to skip this. |
+| Automation, for Music or Spotify | The first time the adhan plays while Music or Spotify is open | To pause the music during the adhan and start it again after. Turn off "Pause music during the adhan" to skip this. |
 
 PrayerTime connects to the internet for two things only. It turns a city name or your location into a place, through Apple's location service. For a place in Indonesia, it looks up the city's Kemenag id and fetches its monthly schedule from [api.myquran.com](https://api.myquran.com). It keeps each month in `~/Library/Caches/prayertime` and sends nothing else.
 
