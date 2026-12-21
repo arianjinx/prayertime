@@ -20,11 +20,5 @@
   },
   "trustedDependencies": [],
   "description": "macOS menu bar app that counts down to the next prayer and plays the adhan. One native Swift binary.",
-  "license": "MIT",
-  "cask": {
-    "desc": "Counts down to the next prayer time",
-    "zap": [
-      "~/Library/Caches/prayertime"
-    ]
-  }
+  "license": "MIT"
 }

@@ -31,7 +31,7 @@ A push lands straight on `main`: `git pull --rebase && scripts/verify.sh && git 
 
 ## Deploys
 
-None. The app is built and installed on the owner's Mac with `scripts/bundle.sh --install`. `scripts/release.sh` builds the signed, notarized DMG and the Homebrew cask for a GitHub Release; the owner publishes it.
+None. The app is built and installed on the owner's Mac with `scripts/bundle.sh --install`. `scripts/release.sh --publish` releases a Developer ID signed, notarized DMG to GitHub Releases when the app changed since the last tag, and refuses to run without the certificate and the notary profile; `.github/workflows/release.yml` runs it every day once the repository holds the signing secrets.
 
 ## Goal
 
