@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 name="PrayerTime"
 app="dist/$name.app"
-version="0.2.3"
+version=$(bun -e 'console.log((await Bun.file("package.json").json()).version ?? "0.1.0")')
 
 swift build --package-path apps/app -c release --arch arm64 --product "$name" >/dev/null
 bin=$(swift build --package-path apps/app -c release --arch arm64 --show-bin-path)/$name
