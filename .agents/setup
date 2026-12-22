@@ -2,6 +2,7 @@
 # Safe to run twice. Installs gitleaks, osv-scanner and TLC, and turns on the git hooks. The app itself needs Xcode on a Mac.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+[ "$(git rev-parse --is-shallow-repository)" != true ] || git fetch --unshallow
 
 bin="$HOME/.local/bin"
 mkdir -p "$bin"
@@ -87,4 +88,11 @@ echo "setup: git hooks on (.githooks)"
 
 if [ "$(uname -s)" != Darwin ]; then
   echo "setup: the app needs a Mac; run the gate here with VERIFY_SKIP_APP=1"
+fi
+if [ "$(uname -s)" = Linux ]; then
+  hash -r
+  line="export PATH=\"$(dirname "$(command -v bun)"):\$HOME/.local/bin:\$PATH\""
+  touch "$HOME/.bashrc"
+  sed -i '/^case \$- in/,/^[[:space:]]*esac/d' "$HOME/.bashrc"
+  grep -qxF "$line" "$HOME/.bashrc" || printf '\n%s\n' "$line" >>"$HOME/.bashrc"
 fi
