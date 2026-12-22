@@ -22,6 +22,8 @@ A macOS menubar timer for the next prayer, with the adhan, notifications and a S
 
 ## Where work runs
 
+Run `scripts/where` first and say which machine this is. Load the `arianjinx-mode` skill when this session has it.
+
 - An orb or Linux runs the alerts model, the leak checks and the advisory check, with `VERIFY_SKIP_APP=1`.
 - The Mac runs the Swift tests, the build, `scripts/score`, `scripts/drive`, `scripts/bench` and `scripts/bundle.sh`.
 
