@@ -11,16 +11,16 @@ export PATH="$bin:$PATH"
 # Bumping a version means replacing its hashes here from the release's checksum file.
 case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) leaks_os=darwin_arm64 leaks_sum=b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5
-    bun_os=darwin-aarch64 bun_sum=b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10
+    bun_os=darwin-aarch64 bun_sum=f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67
     osv_os=darwin_arm64 osv_sum=b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3 ;;
   Darwin-x86_64) leaks_os=darwin_x64 leaks_sum=dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709
-    bun_os=darwin-x64 bun_sum=a4972e778cce4b6a194d7d289f326aa61576d71d80b7a53e9da2f3739566e5fd
+    bun_os=darwin-x64 bun_sum=02fc11bf84ae4fc0ff8b63e744f4e25599a277109e144f65b0e2f491bc9e29d5
     osv_os=darwin_amd64 osv_sum=b8420d5485ba792626315f1bf9a5a2046e971d38eea75bf9090c38852dbc3b1b ;;
   Linux-aarch64) leaks_os=linux_arm64 leaks_sum=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
-    bun_os=linux-aarch64 bun_sum=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84
+    bun_os=linux-aarch64 bun_sum=24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159
     osv_os=linux_arm64 osv_sum=983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81 ;;
   *) leaks_os=linux_x64 leaks_sum=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-    bun_os=linux-x64 bun_sum=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb
+    bun_os=linux-x64 bun_sum=a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e
     osv_os=linux_amd64 osv_sum=fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8 ;;
 esac
 
@@ -67,7 +67,7 @@ fi
 command -v java >/dev/null || echo "setup: install Java 17 or later for verification/alerts/check"
 echo "setup: TLC $tla"
 
-bun_version=1.4.5
+bun_version=1.5.0
 if [ "$(sed -n 's/.*"packageManager": "bun@\([^"]*\)".*/\1/p' package.json)" != "$bun_version" ]; then
   echo "setup: package.json names another Bun; update bun_version and its hashes here" >&2
   exit 1
