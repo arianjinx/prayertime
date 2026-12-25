@@ -67,27 +67,35 @@ fi
 gitleaks git --no-banner --redact .
 git diff HEAD | gitleaks stdin --no-banner --redact
 
-# Advisories: no package in a tracked lockfile has a known advisory in OSV.
-# It asks api.osv.dev on every run, so a new advisory fails an unchanged tree.
-if ! command -v osv-scanner >/dev/null; then
-  echo "verify: install osv-scanner (https://github.com/google/osv-scanner); run bash .agents/setup" >&2
-  exit 1
+# Advisories: no lockfile this push changes locks a package with a known advisory in OSV. It scans each tracked lockfile
+# that differs, itself or through the osv-scanner.toml beside it, from where this branch left origin/main, committed or
+# not. A warning published later against an unchanged lockfile waits for the daily run of the repo guide's
+# scripts/advisories.py. ADVISORIES=all, or no origin/main to compare with, scans every lockfile. osv-scanner comes from
+# .agents/setup and needs api.osv.dev; without either a scan fails and says so. Accept an advisory only in an
+# osv-scanner.toml beside its lockfile, with a reason and an ignoreUntil date.
+landed=
+[ "${ADVISORIES:-}" = all ] || landed=$(git merge-base HEAD refs/remotes/origin/main 2>/dev/null) || landed=
+lockfiles=()
+while IFS= read -r -d '' lockfile; do
+  if [ -z "$landed" ] || ! git --literal-pathspecs diff --quiet "$landed" -- "$lockfile" "$(dirname "$lockfile")/osv-scanner.toml"; then
+    lockfiles+=(-L "$lockfile")
+  fi
+done < <(git ls-files -z -- ':(glob)**/bun.lock' ':(glob)**/package-lock.json' \
+  ':(glob)**/pnpm-lock.yaml' ':(glob)**/yarn.lock' ':(glob)**/Cargo.lock' ':(glob)**/go.mod' ':(glob)**/uv.lock' \
+  ':(glob)**/poetry.lock' ':(glob)**/Package.resolved' ':(glob)**/Gemfile.lock' ':(glob)**/pubspec.lock')
+if [ "${#lockfiles[@]}" -gt 0 ]; then
+  if ! command -v osv-scanner >/dev/null; then
+    echo "verify: install osv-scanner with .agents/setup to check the lockfiles for advisories" >&2
+    exit 1
+  fi
+  osv=0
+  # The flag passes a lockfile with 0 packages. A file it cannot read or a dead network still exits 127.
+  osv-scanner scan source --allow-no-lockfiles "${lockfiles[@]}" >&2 || osv=$?
+  case "$osv" in
+    0) ;;
+    1) echo "verify: a locked package has a known advisory; bump it, or accept it in osv-scanner.toml with a reason" >&2 && exit 1 ;;
+    *) echo "verify: osv-scanner exited $osv and checked nothing; it needs api.osv.dev" >&2 && exit 1 ;;
+  esac
 fi
-locks=$(git ls-files -- '*bun.lock' '*package-lock.json' '*Package.resolved' '*Cargo.lock')
-osv_exit=0
-osv=$(osv-scanner scan source $(printf -- '--lockfile=%s ' $locks) 2>&1) || osv_exit=$?
-case $osv_exit in
-  0) ;;
-  1)
-    printf '%s\n' "$osv" >&2
-    echo "verify: a locked package has a known advisory in OSV; bump it, or accept it in an osv-scanner.toml next to its lockfile" >&2
-    exit 1
-    ;;
-  *)
-    printf '%s\n' "$osv" | grep -i error >&2 || true
-    echo "verify: osv-scanner could not check $(echo $locks); it needs api.osv.dev" >&2
-    exit 1
-    ;;
-esac
 
 echo "verify: green"
