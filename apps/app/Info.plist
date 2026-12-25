@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>PrayerTime</string>
+  <key>CFBundleDisplayName</key><string>PrayerTime</string>
+  <key>CFBundleIdentifier</key><string>me.arianpradana.prayertime</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleIconName</key><string>AppIcon</string>
+  <key>CFBundleExecutable</key><string>PrayerTime</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>fr</string><string>ar</string></array>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+  <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+  <key>NSLocationUsageDescription</key><string>PrayerTime uses your location to work out the prayer times where you are.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>PrayerTime uses your location to work out the prayer times where you are.</string>
+  <key>NSAppleEventsUsageDescription</key><string>PrayerTime pauses Music or Spotify while the adhan plays, and starts it again after.</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Arian Pradana · arianpradana.me</string>
+</dict>
+</plist>
