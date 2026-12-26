@@ -17,7 +17,7 @@ Every rung serves one of three laws: the code is never wrong, never leaks, and i
 
 Climb in order: a rung above an unmet one does not count. Leak rungs start after every correctness rung reaches its frontier, and speed rungs after every leak rung. Taste comes last, after R7, and only the owner's yes moves it.
 
-Baseline measured at commit cb9de44 on 11 December 2026. R4's 54.6 MB is the first run, at the scaffold; one run at cb9de44 read 55.5 MB. R4 and R6 were measured at 2473b85 by `scripts/bench`, 6 interleaved fresh launches on an Apple M4 on AC power.
+Baseline measured at commit cb9de44 on 11 December 2026. R4 and R6 were measured at 2473b85 by `scripts/bench`, 6 interleaved fresh launches on an Apple M4 on AC power.
 
 ## Sources of truth
 
